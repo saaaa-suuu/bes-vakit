@@ -283,31 +283,40 @@ function mark(cell, s) {
 }
 
 // Press and hold = kaza. Moving the finger (swiping or scrolling) cancels it.
-const HOLD_MS = 450;
+const HOLD_MS = 450, STEP_MS = 50;
 let held = false, pressed = null, holdTimer;
 function hold(cell) {
-  clearTimeout(holdTimer);
+  clearInterval(holdTimer);
   if (!cell || cell.disabled || held) return;
   held = !!pressed; // the click that may follow this press must not count as a tap
   if (get(cell.dataset.k, cell.dataset.p) !== 'l') mark(cell, 'l');
 }
 function release() {
-  clearTimeout(holdTimer);
+  clearInterval(holdTimer);
   pressed = null;
   setTimeout(() => { if (!pressed) held = false; }, 50);
 }
 $('pager').addEventListener('pointerdown', e => {
   const cell = e.target.closest('.cell');
-  clearTimeout(holdTimer);
+  clearInterval(holdTimer);
   held = false;
   pressed = cell && { x: e.clientX, y: e.clientY };
-  if (cell && e.button === 0 && e.isPrimary) holdTimer = setTimeout(() => hold(cell), HOLD_MS);
+  if (!cell || e.button !== 0 || !e.isPrimary) return;
+  // Count the press in small steps. If the phone freezes, that time does not count,
+  // so a short tap during a hiccup never turns into a kaza.
+  let time = 0, last = performance.now();
+  holdTimer = setInterval(() => {
+    const now = performance.now();
+    time += Math.min(now - last, 2 * STEP_MS);
+    last = now;
+    if (time >= HOLD_MS) hold(cell);
+  }, STEP_MS);
 });
 $('pager').addEventListener('pointermove', e => {
-  if (pressed && Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) > 10) clearTimeout(holdTimer);
+  if (pressed && Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) > 10) clearInterval(holdTimer);
 });
 for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, release);
-$('pager').addEventListener('scroll', () => clearTimeout(holdTimer), { passive: true });
+$('pager').addEventListener('scroll', () => clearInterval(holdTimer), { passive: true });
 // Also the phone's own long press, a right click, and the menu key on a keyboard
 $('pager').addEventListener('contextmenu', e => {
   const cell = e.target.closest('.cell');
