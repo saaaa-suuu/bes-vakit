@@ -17,7 +17,8 @@ let L = STR[settings.lang];
 const PRAYERS = ['sabah', 'ogle', 'ikindi', 'aksam', 'yatsi'].map(id => ({ id, get name() { return L.prayers[id]; } }));
 
 /* Cell states: undefined = empty, d = prayed, l = to make up later, m = made up */
-const NEXT = { '': 'd', d: 'l', l: '', m: 'l' };
+/* A tap fills or empties a box (a made-up one goes back to the list); pressing and holding sets l */
+const NEXT = { '': 'd', d: '', l: '', m: 'l' };
 
 /* ---------- Dates (local time, keys like 2026-12-20) ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -270,12 +271,49 @@ $('pager').addEventListener('click', e => {
   const day = e.target.closest('.day');
   if (day && !day.disabled) { picked[current] = day.dataset.day; renderTimes(); return; }
   const cell = e.target.closest('.cell');
-  if (!cell || cell.disabled) return;
-  const { k, p } = cell.dataset, s = NEXT[get(k, p)], name = PRAYERS.find(x => x.id === p).name;
+  if (!cell || cell.disabled || held) return;
+  mark(cell, NEXT[get(cell.dataset.k, cell.dataset.p)]);
+});
+function mark(cell, s) {
+  const { k, p } = cell.dataset, name = PRAYERS.find(x => x.id === p).name;
   navigator.vibrate?.(s === 'd' ? 12 : 6);
   change([[k, p, s]], s === 'l' ? L.addedOne(name) : null);
   if (s !== 'l') hideToast();
   if (s === 'd' && dayCount(k) === 5) toast(L.fiveDone);
+}
+
+// Press and hold = kaza. Moving the finger (swiping or scrolling) cancels it.
+const HOLD_MS = 450;
+let held = false, pressed = null, holdTimer;
+function hold(cell) {
+  clearTimeout(holdTimer);
+  if (!cell || cell.disabled || held) return;
+  held = !!pressed; // the click that may follow this press must not count as a tap
+  if (get(cell.dataset.k, cell.dataset.p) !== 'l') mark(cell, 'l');
+}
+function release() {
+  clearTimeout(holdTimer);
+  pressed = null;
+  setTimeout(() => { if (!pressed) held = false; }, 50);
+}
+$('pager').addEventListener('pointerdown', e => {
+  const cell = e.target.closest('.cell');
+  clearTimeout(holdTimer);
+  held = false;
+  pressed = cell && { x: e.clientX, y: e.clientY };
+  if (cell && e.button === 0 && e.isPrimary) holdTimer = setTimeout(() => hold(cell), HOLD_MS);
+});
+$('pager').addEventListener('pointermove', e => {
+  if (pressed && Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) > 10) clearTimeout(holdTimer);
+});
+for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, release);
+$('pager').addEventListener('scroll', () => clearTimeout(holdTimer), { passive: true });
+// Also the phone's own long press, a right click, and the menu key on a keyboard
+$('pager').addEventListener('contextmenu', e => {
+  const cell = e.target.closest('.cell');
+  if (!cell) return;
+  e.preventDefault();
+  hold(cell);
 });
 
 $('kaza').addEventListener('click', e => {
