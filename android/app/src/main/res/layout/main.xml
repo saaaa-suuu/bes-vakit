@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    tools:ignore="HardcodedText">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/widget_name" android:textColor="@color/light" android:textSize="24sp" android:textStyle="bold" />
+        <FrameLayout android:id="@+id/preview" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:layout_marginBottom="20dp" />
+        <TextView android:id="@+id/language" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="@color/soft" android:textSize="15sp" />
+        <RadioGroup android:id="@+id/languages" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="16dp">
+            <RadioButton android:id="@+id/tr" android:layout_width="match_parent" android:layout_height="48dp" android:text="Türkçe" android:textSize="16sp" />
+            <RadioButton android:id="@+id/nl" android:layout_width="match_parent" android:layout_height="48dp" android:text="Nederlands" android:textSize="16sp" />
+            <RadioButton android:id="@+id/en" android:layout_width="match_parent" android:layout_height="48dp" android:text="English" android:textSize="16sp" />
+        </RadioGroup>
+        <Button android:id="@+id/add" android:layout_width="match_parent" android:layout_height="56dp"
+            android:backgroundTint="@color/sun" android:textAllCaps="false" android:textColor="@color/panel" android:textSize="16sp" />
+        <Button android:id="@+id/open" android:layout_width="match_parent" android:layout_height="56dp"
+            android:backgroundTint="@color/panel_in" android:textAllCaps="false" android:textColor="@color/light" android:textSize="16sp" />
+        <TextView android:id="@+id/hint" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:textColor="@color/soft" android:textSize="14sp" />
+    </LinearLayout>
+</ScrollView>

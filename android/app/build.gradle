@@ -1,0 +1,41 @@
+plugins { id 'com.android.application' }
+
+// The widget ships with the same prayer times as the website
+def timesDir = layout.buildDirectory.dir('times-asset')
+def copyTimes = tasks.register('copyTimes', Copy) {
+    from rootProject.file('../docs/times.js')
+    into timesDir
+}
+
+android {
+    namespace 'io.github.saaaa_suuu.besvakit'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'io.github.saaaa_suuu.besvakit'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    // The signing key never goes into the repository; the build gets it from GitHub secrets
+    def keyFile = System.getenv('KEYSTORE_FILE')
+    signingConfigs {
+        if (keyFile) release {
+            storeFile file(keyFile)
+            storeType 'PKCS12'
+            storePassword System.getenv('KEYSTORE_PASSWORD')
+            keyAlias 'besvakit'
+            keyPassword System.getenv('KEYSTORE_PASSWORD')
+        }
+    }
+    buildTypes {
+        release { if (keyFile) signingConfig signingConfigs.release }
+    }
+    sourceSets { main { assets.srcDir timesDir } }
+}
+
+tasks.named('preBuild') { dependsOn copyTimes }
