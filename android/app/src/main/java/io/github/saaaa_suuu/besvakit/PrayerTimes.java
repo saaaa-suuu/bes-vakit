@@ -9,9 +9,10 @@ import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** The prayer times from docs/times.js and the search for the next time. No Android code here. */
+/** The prayer times from docs/times.js or docs/times/<city>.json, and the search for the next time. No Android code here. */
 final class PrayerTimes {
-    static final String CITY = "Den Haag";
+    /** The city whose times are built into the app. */
+    static final String DEFAULT_ID = "13977", DEFAULT_NAME = "Den Haag";
     static final ZoneId ZONE = ZoneId.of("Europe/Amsterdam");
 
     /** The names in the tracker's records, in the order of Day.times; sunrise is not a prayer. */
@@ -38,7 +39,7 @@ final class PrayerTimes {
     }
 
     private static final Pattern LINE = Pattern.compile(
-            "'(\\d{4}-\\d{2}-\\d{2})':\\s*'([^|']{1,40})\\|((?:[0-2]\\d:[0-5]\\d ){5}[0-2]\\d:[0-5]\\d)'");
+            "['\"](\\d{4}-\\d{2}-\\d{2})['\"]:\\s*['\"]([^|'\"]{1,40})\\|((?:[0-2]\\d:[0-5]\\d ){5}[0-2]\\d:[0-5]\\d)['\"]");
 
     static Map<LocalDate, Day> parse(String js) {
         Map<LocalDate, Day> days = new TreeMap<>();

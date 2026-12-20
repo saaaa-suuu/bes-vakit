@@ -92,6 +92,15 @@
     <h2 id="menu-h" data-t="menu"></h2>
     <button class="nav" id="menu-close" type="button" data-aria="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
+  <details id="city-details">
+    <summary><span id="city-h" data-t="city"></span><span class="value" id="city-value"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+    <div class="city-pick">
+      <input id="city-search" type="search" autocomplete="off" data-aria="citySearch" data-ph="citySearch">
+      <div class="options" id="cities" role="group" aria-labelledby="city-h"></div>
+      <p id="city-none" data-t="cityNone" hidden></p>
+      <p class="source" data-t="citySource"></p>
+    </div>
+  </details>
   <details>
     <summary><span id="lang-h" data-t="language"></span><span class="value" id="lang-value"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
   <div class="options" role="group" aria-labelledby="lang-h">
@@ -113,6 +122,7 @@
 <div id="toast" role="status"><span></span><button type="button" data-t="undo"></button></div>
 <script src="i18n.js"></script>
 <script src="times.js"></script>
+<script src="cities.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -6,11 +6,13 @@ const END = '2027-01-31';
 
 /* ---------- Language and theme ---------- */
 const SETTINGS = 'besvakit.settings';
-const settings = { lang: 'tr', theme: 'auto' };
+const DEFAULT_CITY = '13977'; // Den Haag; its times are built in (times.js)
+const settings = { lang: 'tr', theme: 'auto', city: DEFAULT_CITY };
 try {
   const saved = JSON.parse(localStorage.getItem(SETTINGS)) || {};
   if (Object.hasOwn(STR, saved.lang)) settings.lang = saved.lang;
   if (['light', 'dark', 'auto'].includes(saved.theme)) settings.theme = saved.theme;
+  if (CITIES.some(c => c[0] === saved.city)) settings.city = saved.city;
 } catch { /* keep the defaults */ }
 let L = STR[settings.lang];
 
@@ -64,10 +66,33 @@ let current = weekOfToday();
 let showAll = false;
 
 /* ---------- Prayer times (data in times.js) ---------- */
-const CITY = 'Den Haag', ZONE = 'Europe/Amsterdam';
+const ZONE = 'Europe/Amsterdam';
+const cityName = () => CITIES.find(c => c[0] === settings.city)[1];
+// The times of the chosen city: built in for Den Haag, otherwise downloaded once and kept on the phone
+const CITY_TIMES = 'besvakit.times';
+let days = TIMES;
+function useCity() {
+  days = TIMES;
+  if (settings.city === DEFAULT_CITY) return;
+  days = {};
+  try {
+    const kept = JSON.parse(localStorage.getItem(CITY_TIMES));
+    if (kept?.city === settings.city) days = kept.days;
+  } catch { /* download below */ }
+  const city = settings.city;
+  fetch(`times/${city}.json`, { cache: 'no-cache' })
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(got => {
+      if (city !== settings.city) return; // another city was chosen meanwhile
+      days = got;
+      try { localStorage.setItem(CITY_TIMES, JSON.stringify({ city, days: got })); } catch { /* still shown now */ }
+      nowDrawn = ''; renderNow(); renderTimes();
+    })
+    .catch(() => {}); // offline: the kept copy (or "not added yet") stays
+}
 function timesOf(k) {
-  if (!TIMES[k]) return null;
-  const [hijriTr, list] = TIMES[k].split('|');
+  if (!days[k]) return null;
+  const [hijriTr, list] = days[k].split('|');
   const hijri = hijriTr.replace(/\p{L}+/u, month => L.hijri[month] || month);
   const [sabah, gunes, ogle, ikindi, aksam, yatsi] = list.split(' ');
   return { hijri, sabah, gunes, ogle, ikindi, aksam, yatsi };
@@ -96,12 +121,12 @@ let nowDrawn = '';
 function renderNow() {
   const { k, sec } = cityNow(), t = timesOf(k), n = nextPrayer(k, sec);
   $('now-left').textContent = n ? clock(n.left) : '';
-  const state = [settings.lang, k, n?.id].join(); // the rest only changes with the day, prayer or language
+  const state = [settings.lang, settings.city, k, n?.id].join(); // the rest only changes with the day, prayer or language
   if (state === nowDrawn) return;
   nowDrawn = state;
   $('now-date').textContent = longDate(k);
   $('now-hijri').textContent = t?.hijri || '';
-  $('now-place').textContent = t ? `${CITY}, ${L.sunrise} ${t.gunes}` : CITY;
+  $('now-place').textContent = t ? `${cityName()}, ${L.sunrise} ${t.gunes}` : cityName();
   $('now-name').textContent = n ? L.prayers[n.id] : '';
   $('now-times').innerHTML = t
     ? PRAYERS.map(p => `<li${n?.id === p.id ? ' class="next" aria-current="true"' : ''}>${p.name}<b>${n?.id === p.id ? n.time : t[p.id]}</b></li>`).join('')
@@ -119,7 +144,7 @@ function renderTimes() {
   });
   const k = pickedDay(current), t = timesOf(k);
   $('day-info').innerHTML = t
-    ? `<b>${longDate(k)}</b>, ${t.hijri}<br>${L.source(t.gunes, CITY)}`
+    ? `<b>${longDate(k)}</b>, ${t.hijri}<br>${L.source(t.gunes, cityName())}`
     : `<b>${longDate(k)}</b><br>${L.noTimes}`;
 }
 
@@ -409,6 +434,7 @@ function applyLanguage() {
   document.documentElement.lang = settings.lang;
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = L[el.dataset.t]; });
   document.querySelectorAll('[data-aria]').forEach(el => el.setAttribute('aria-label', L[el.dataset.aria]));
+  document.querySelectorAll('[data-ph]').forEach(el => { el.placeholder = L[el.dataset.ph]; });
   $('legend').innerHTML = L.legend.map(([s, t, how]) => `<li>${win('aksam', s)}<span><b>${t}</b>${how}</span></li>`).join('');
   renderWeeks();
   buildPager();
@@ -417,11 +443,14 @@ function applyLanguage() {
 }
 function markOptions() {
   document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', settings[b.dataset.set] === b.dataset.value));
+  $('city-value').textContent = cityName();
   for (const key of ['lang', 'theme']) $(`${key}-value`).textContent = document.querySelector(`[data-set="${key}"][data-value="${settings[key]}"]`).textContent;
 }
 $('menu-open').addEventListener('click', () => {
   hideToast();
   document.querySelectorAll('#menu details').forEach(d => { d.open = false; });
+  $('city-search').value = '';
+  filterCities();
   $('menu').showModal();
 });
 $('menu-close').addEventListener('click', () => $('menu').close());
@@ -431,11 +460,30 @@ $('menu').addEventListener('click', e => {
   if (!b) return;
   settings[b.dataset.set] = b.dataset.value;
   try { localStorage.setItem(SETTINGS, JSON.stringify(settings)); } catch { /* works until the app is closed */ }
-  if (b.dataset.set === 'lang') applyLanguage(); else applyTheme();
+  if (b.dataset.set === 'lang') applyLanguage();
+  else if (b.dataset.set === 'city') { useCity(); nowDrawn = ''; renderNow(); renderTimes(); b.closest('details').open = false; }
+  else applyTheme();
   markOptions(); // after the language change, so the names shown are translated too
 });
 
+/* ---------- Cities ---------- */
+$('cities').innerHTML = CITIES.map(([id, name]) => `<button type="button" data-set="city" data-value="${id}">${name}</button>`).join('');
+// Search without caring about capitals or accents: "ijssel" finds "IJssel", "s-hertogenbosch" finds "'s-Hertogenbosch"
+const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/[^a-z0-9]/g, '');
+function filterCities() {
+  const q = plain($('city-search').value);
+  let shown = 0;
+  for (const b of $('cities').children) { b.hidden = !plain(b.textContent).includes(q); shown += !b.hidden; }
+  $('city-none').hidden = shown > 0;
+}
+$('city-search').addEventListener('input', filterCities);
+$('city-details').addEventListener('toggle', () => {
+  if (!$('city-details').open) return;
+  $('cities').querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'center' });
+});
+
 /* ---------- Start ---------- */
+useCity();
 applyTheme();
 applyLanguage();
 markOptions();

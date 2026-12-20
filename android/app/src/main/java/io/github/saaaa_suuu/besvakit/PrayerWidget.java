@@ -78,7 +78,7 @@ public class PrayerWidget extends AppWidgetProvider {
 
         v.setTextViewText(R.id.date, t.date(now.toLocalDate()));
         v.setTextViewText(R.id.hijri, day == null ? "" : t.hijri(day.hijri));
-        v.setTextViewText(R.id.place, PrayerTimes.CITY);
+        v.setTextViewText(R.id.place, Store.cityName(c));
 
         v.setViewVisibility(R.id.next, next == null ? View.GONE : View.VISIBLE);
         v.setViewVisibility(R.id.left, next == null ? View.GONE : View.VISIBLE);
@@ -137,7 +137,7 @@ public class PrayerWidget extends AppWidgetProvider {
         boolean low = height < 130; // a low widget has no room for the date line
         float inner = width - 34, column = (width - 18) / 6f;
         float line1 = em(t.date(today), true) + (day == null ? 0 : em(t.hijri(day.hijri), false)) + .6f;
-        float line2 = em(PrayerTimes.CITY, false) + (next == null ? 0 : em(t.names[next.index], false)) + em("00:00:00", true) + .9f;
+        float line2 = Math.min(em(Store.cityName(c), false), 7) + (next == null ? 0 : em(t.names[next.index], false)) + em("00:00:00", true) + .9f;
         float date = Math.min(22, inner / Math.max(low ? 0 : line1, line2));
         float time = Math.min(21, (column - 8) / em("00:00", true));
         float widest = 0;

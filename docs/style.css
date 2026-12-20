@@ -102,6 +102,18 @@ header { display: grid; grid-template-columns: 44px 1fr 44px; align-items: cente
   content: ""; width: 7px; height: 13px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: translateY(-2px) rotate(45deg);
 }
 
+/* City choice: a search field above a list that scrolls on its own */
+.city-pick { padding-bottom: 12px; }
+#city-search {
+  width: 100%; min-height: 46px; padding: 0 14px; margin: 2px 0 8px; border-radius: 14px; font: inherit; font-size: 16px;
+  color: var(--ink); background: var(--today); border: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
+}
+#city-search:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
+#cities { max-height: min(46vh, 360px); overflow-y: auto; overscroll-behavior: contain; padding: 0 12px; margin: 0 -12px; }
+#cities [hidden] { display: none; }
+#city-none, .city-pick .source { color: var(--soft); font-size: 14px; padding: 8px 2px 0; }
+#menu details[open] .city-pick { animation: drop .2s ease-out; }
+
 /* Today's prayer times */
 #now { background: var(--panel); color: #f3f5fb; border-radius: 22px; padding: 14px 8px 8px; margin-bottom: 18px; }
 .now-row { display: flex; justify-content: space-between; gap: 12px; padding: 0 10px 4px; font-size: 15px; }

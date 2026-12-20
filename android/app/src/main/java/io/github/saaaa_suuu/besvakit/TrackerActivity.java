@@ -3,6 +3,7 @@ package io.github.saaaa_suuu.besvakit;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -29,10 +30,13 @@ public class TrackerActivity extends Activity {
     // Hands the records to the widget now and after every change, and saves backups as a real file
     private static final String CONNECT = "(() => { if (window.besvakitConnected) return; window.besvakitConnected = true;"
             + "const KEY = 'besvakit.v1', read = () => localStorage.getItem(KEY) || '{}', set = Storage.prototype.setItem;"
-            + "Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (k === KEY) BesVakitApp.records(read()); };"
+            + "const city = () => { try { const id = JSON.parse(localStorage.getItem('besvakit.settings')).city;"
+            + "const c = CITIES.find(x => x[0] === id); if (c) BesVakitApp.city(c[0], c[1]); } catch (e) {} };"
+            + "Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (k === KEY) BesVakitApp.records(read());"
+            + "if (k === 'besvakit.settings') city(); };"
             + "document.getElementById('export')?.addEventListener('click', e => { e.stopImmediatePropagation();"
             + "BesVakitApp.backup(JSON.stringify({ app: 'besvakit', version: 1, data: JSON.parse(read()) }, null, 1)); }, true);"
-            + "BesVakitApp.records(read()); })()";
+            + "BesVakitApp.records(read()); city(); })()";
 
     private WebView web;
     private TextView offline;
@@ -137,6 +141,14 @@ public class TrackerActivity extends Activity {
         @JavascriptInterface
         public void records(String json) {
             if (Store.saveRecords(getApplicationContext(), json)) PrayerWidget.updateAll(getApplicationContext());
+        }
+
+        @JavascriptInterface
+        public void city(String id, String name) {
+            Context app = getApplicationContext();
+            if (!Store.saveCity(app, id, name)) return;
+            PrayerWidget.updateAll(app); // the new name now, the new times as soon as they are downloaded
+            if (Store.refresh(app)) PrayerWidget.updateAll(app);
         }
 
         @JavascriptInterface

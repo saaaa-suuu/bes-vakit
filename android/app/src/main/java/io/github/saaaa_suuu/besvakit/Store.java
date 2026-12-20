@@ -33,11 +33,31 @@ final class Store {
         return Texts.of(prefs(c).getString("lang", "tr"));
     }
 
+    /** The city chosen in the tracker, as Diyanet's number; Den Haag until one is chosen. */
+    static String cityId(Context c) {
+        return prefs(c).getString("city", PrayerTimes.DEFAULT_ID);
+    }
+
+    static String cityName(Context c) {
+        return prefs(c).getString("cityName", PrayerTimes.DEFAULT_NAME);
+    }
+
+    /** Called by the tracker. Returns true when the city changed; its times still have to be fetched. */
+    static boolean saveCity(Context c, String id, String name) {
+        if (id == null || !id.matches("\\d{5}") || name == null || name.isEmpty() || name.length() > 60) return false;
+        if (id.equals(cityId(c)) && name.equals(cityName(c))) return false;
+        prefs(c).edit().putString("city", id).putString("cityName", name).putLong("checked", 0).apply();
+        return true;
+    }
+
     static Map<LocalDate, PrayerTimes.Day> times(Context c) {
         String builtIn = "", newer = "";
-        try (InputStream in = c.getAssets().open("times.js")) {
-            builtIn = read(in);
-        } catch (IOException ignored) { /* the newer copy may still work */ }
+        // Only Den Haag is built in; another city has nothing until its times are downloaded
+        if (cityId(c).equals(PrayerTimes.DEFAULT_ID)) {
+            try (InputStream in = c.getAssets().open("times.js")) {
+                builtIn = read(in);
+            } catch (IOException ignored) { /* the newer copy may still work */ }
+        }
         File file = file(c);
         if (file.exists()) {
             try {
@@ -86,7 +106,9 @@ final class Store {
     static synchronized boolean refresh(Context c) {
         HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection) new URL(SITE + "times.js").openConnection();
+            String city = cityId(c);
+            String path = city.equals(PrayerTimes.DEFAULT_ID) ? "times.js" : "times/" + city + ".json";
+            connection = (HttpURLConnection) new URL(SITE + path).openConnection();
             connection.setConnectTimeout(4000);
             connection.setReadTimeout(4000);
             if (connection.getResponseCode() != 200) return false;
@@ -97,7 +119,7 @@ final class Store {
             if (PrayerTimes.parse(text).isEmpty()) return false;
             File temp = new File(c.getFilesDir(), "times.tmp");
             Files.write(temp.toPath(), text.getBytes(StandardCharsets.UTF_8));
-            if (!temp.renameTo(file(c))) return false;
+            if (!city.equals(cityId(c)) || !temp.renameTo(file(c))) return false; // the city changed meanwhile
             prefs(c).edit().putLong("checked", System.currentTimeMillis()).apply();
             return true;
         } catch (IOException e) {
@@ -108,7 +130,7 @@ final class Store {
     }
 
     private static File file(Context c) {
-        return new File(c.getFilesDir(), "times.js");
+        return new File(c.getFilesDir(), "times-" + cityId(c) + ".js");
     }
 
     private static String read(InputStream in) throws IOException {

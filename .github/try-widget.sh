@@ -48,6 +48,16 @@ if [ "$API" -ge 34 ]; then
   need tap "Yedeği yükle" restore; sleep 5; shot files
   need tap "test-yedek.json" pick "android"; sleep 5; shot replace
   need tap "OK|Tamam" ok; sleep 3; shot restored
+  # Choose another city in the menu; the widget must follow it
+  for i in 1 2 3 4 5; do adb shell input swipe 540 600 540 1900 150; done; sleep 1
+  need tap "Menü" menu; sleep 2
+  need tap "Şehir.*" city "android"; sleep 2
+  need tap "Şehir ara" search "EditText"; sleep 1; adb shell input text leiden; sleep 2
+  need tap "Leiden" leiden; sleep 4; shot city
+  adb shell input keyevent BACK; sleep 1
+  home city-widget; need find_ "Leiden" TextView city-widget
+  adb shell am start -W -n $APP/.MainActivity; sleep 2; tap "Beş Vakit.i aç" open3; sleep 4
+  for i in 1 2 3 4; do adb shell input swipe 540 1900 540 500 200; sleep 1; done
   need tap "Yedek al" backup; sleep 5; shot saving
   need tap "SAVE|Save" save; sleep 3
   adb shell 'cat /sdcard/Download/bes-vakit-*.json' > saved.txt; need grep -q '"ikindi": "m"' saved.txt

@@ -8,5 +8,5 @@ Beş vakit namazını haftalık takip etmek için basit bir telefon uygulaması.
 
 Kayıtlar sadece kullanıcının telefonunda durur.
 
-- Namaz vakitleri: `docs/times.js` (Den Haag, kaynak: Diyanet). Eksik günleri aynı biçimde ekle.
+- Namaz vakitleri (kaynak: Diyanet): her şehir için `docs/times/<numara>.json`, şehir listesi `docs/cities.js`. Den Haag ayrıca `docs/times.js` içinde (varsayılan şehir, eski widget'lar da bunu okur).
 - Her yayında `docs/sw.js` içindeki `CACHE` numarasını artır; telefonlar yeni sürümü böyle alır.
