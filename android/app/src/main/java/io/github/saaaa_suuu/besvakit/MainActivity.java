@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -36,7 +35,7 @@ public class MainActivity extends Activity {
                 manager.requestPinAppWidget(new ComponentName(this, PrayerWidget.class), null, null);
             }
         });
-        findViewById(R.id.open).setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Store.SITE))));
+        findViewById(R.id.open).setOnClickListener(v -> startActivity(new Intent(this, TrackerActivity.class)));
     }
 
     @Override
@@ -60,6 +59,7 @@ public class MainActivity extends Activity {
         ((TextView) findViewById(R.id.hint)).setText(t.hint);
         ViewGroup preview = findViewById(R.id.preview);
         preview.removeAllViews();
-        preview.addView(PrayerWidget.build(this, Store.times(this), ZonedDateTime.now(PrayerTimes.ZONE)).apply(this, preview));
+        preview.addView(PrayerWidget.build(this, Store.times(this), ZonedDateTime.now(PrayerTimes.ZONE),
+                getResources().getConfiguration().screenWidthDp - 32, 180).apply(this, preview));
     }
 }

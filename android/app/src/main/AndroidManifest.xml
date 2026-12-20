@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Only used to fetch new prayer times from the Beş Vakit website -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The short buzz when you tap a box in the tracker -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Moves the highlight to the next prayer exactly on time -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
@@ -18,6 +20,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity android:name=".TrackerActivity" android:exported="false" android:theme="@style/Tracker"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
 
         <receiver android:name=".PrayerWidget" android:exported="true" android:label="@string/widget_name">
             <intent-filter>

@@ -12,7 +12,12 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
+
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /** Language choice, and the times: built in, plus a newer copy from the website when there is one. */
 final class Store {
@@ -42,6 +47,34 @@ final class Store {
         Map<LocalDate, PrayerTimes.Day> days = PrayerTimes.parse(builtIn);
         days.putAll(PrayerTimes.parse(newer));
         return days;
+    }
+
+    /** Keeps a copy of the tracker's records for the widget. Returns true when something changed. */
+    static boolean saveRecords(Context c, String json) {
+        if (json == null || json.length() > MAX_BYTES || json.equals(prefs(c).getString("records", null))) return false;
+        try {
+            new JSONObject(json);
+        } catch (JSONException e) {
+            return false;
+        }
+        prefs(c).edit().putString("records", json).apply();
+        return true;
+    }
+
+    /** The prayers done on this day (on time or made up), or null when the tracker was never opened in this app. */
+    static Set<String> done(Context c, LocalDate date) {
+        String json = prefs(c).getString("records", null);
+        if (json == null) return null;
+        Set<String> done = new HashSet<>();
+        try {
+            JSONObject day = new JSONObject(json).optJSONObject(date.toString());
+            if (day == null) return done;
+            for (String prayer : PrayerTimes.IDS) {
+                String state = prayer == null ? "" : day.optString(prayer);
+                if (state.equals("d") || state.equals("m")) done.add(prayer);
+            }
+        } catch (JSONException ignored) { /* show no ticks */ }
+        return done;
     }
 
     static boolean shouldRefresh(Context c) {

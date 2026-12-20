@@ -1,29 +1,69 @@
 #!/bin/bash
-# Puts the widget on the home screen of a virtual phone and checks that it moves on when a prayer time starts
+# Puts the widget on the home screen of a virtual phone, marks prayers in the tracker, and checks the ticks and the highlight
 APP=io.github.saaaa_suuu.besvakit
+API=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 shot() { adb exec-out screencap -p > "$1.png"; }
-tap() { # tap the first button whose text matches
-  adb shell uiautomator dump /sdcard/ui.xml > /dev/null
-  adb pull /sdcard/ui.xml "ui-$2.xml" > /dev/null
-  local b; b=$(tr '>' '\n' < "ui-$2.xml" | grep -iE "text=\"($1)\"" | grep -i "Button" | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr -c '0-9' ' ')
-  [ -n "$b" ] || { echo "button not found: $1"; return 1; }
-  set -- $b; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
+find_() { # the line of the first element whose text or description matches: pattern, kind, file name
+  for n in 1 2 3 4; do
+    adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    adb pull /sdcard/ui.xml "ui-$3.xml" > /dev/null 2>&1 || continue
+    B=$(tr '>' '\n' < "ui-$3.xml" | grep -E "(text|content-desc)=\"($1)\"" | grep "$2" | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr -c '0-9' ' ')
+    [ -n "$B" ] && return 0; sleep 1
+  done
+  echo "not found: $1"; return 1
 }
+tap() { find_ "$1" "${3:-Button}" "$2" || return 1; set -- $B; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); }
+home() { adb shell input keyevent HOME; sleep 4; shot "$1"; }
+bad=0; need() { "$@" || { echo "FAILED: $*"; shot "failed-$bad"; bad=$((bad + 1)); }; }
+
 adb install BesVakitWidget.apk
+adb root; sleep 4; adb wait-for-device
+adb shell settings put global auto_time 0
+adb shell date 122007302026.00
 adb shell am start -W -n $APP/.MainActivity
 sleep 8; shot app
-tap "Widget.*ekle" app; sleep 4; shot ask
-tap "Add automatically|Add to home screen" ask || true; sleep 3
-adb shell input keyevent HOME; sleep 4; shot home
+need tap "Widget.*ekle" app; sleep 4
+tap "Add automatically|Add to home screen|Add to Home screen" ask || true; sleep 3
+home home
 adb shell dumpsys appwidget | grep -A4 "$APP" > appwidget.txt
+
+RECORDS='{"2026-12-20":{"sabah":"d","ogle":"d","ikindi":"m","aksam":"l"}}'
+if [ "$API" -ge 34 ]; then
+  # The real way: open the tracker, tap a box, then load a backup and save one
+  echo "{\"app\":\"besvakit\",\"version\":1,\"data\":$RECORDS}" > test-yedek.json
+  adb push test-yedek.json /sdcard/Download/test-yedek.json
+  adb shell am start -W -n $APP/.MainActivity; sleep 3
+  need tap "Beş Vakit.i aç" open; sleep 12; shot tracker
+  need tap "Yatsı, 20 Aralık Pazar: boş" cell; sleep 2; shot tapped
+  home tick-one
+  adb shell dumpsys activity activities | grep -m1 topResumed
+  adb shell am start -W -n $APP/.MainActivity; sleep 2; tap "Beş Vakit.i aç" open2; sleep 5
+  for i in 1 2 3 4; do adb shell input swipe 540 1900 540 500 200; sleep 1; done
+  need tap "Yedeği yükle" restore; sleep 5; shot files
+  need tap "test-yedek.json" pick "android"; sleep 4; shot replace
+  need tap "OK|Tamam" ok; sleep 3; shot restored
+  need tap "Yedek al" backup; sleep 5; shot saving
+  need tap "SAVE|Save" save; sleep 3
+  adb shell 'cat /sdcard/Download/bes-vakit-*.json' > saved.txt; need grep -q '"ikindi": "m"' saved.txt
+else
+  # The WebView of this old virtual phone cannot run the tracker, so only the drawing is tested here
+  adb shell am force-stop $APP
+  echo "$RECORDS" | sed 's/"/\&quot;/g' > records.txt
+  adb push records.txt /data/local/tmp/r.txt
+  adb shell "f=/data/data/$APP/shared_prefs/besvakit.xml; r=\$(cat /data/local/tmp/r.txt | sed 's/&/\\\\&/g'); sed -i \"s#</map>#<string name=\\\"records\\\">\$r</string></map>#\" \$f; cat \$f" > prefs.txt
+  adb shell am start -W -n $APP/.MainActivity; sleep 3
+fi
+home ticks
+
 # 08:40:30 in Den Haag; the sun rises at 08:41, so the highlight has to move from sunrise to öğle
-adb root; sleep 5; adb wait-for-device
-adb shell settings put global auto_time 0
 adb shell date 122007402026.30
-sleep 15; shot before; adb shell date > clock.txt
-sleep 40; shot after; adb shell date >> clock.txt
-# The longest names, on the home screen
+sleep 12; shot before
+sleep 42; shot after
+# The longest names
 adb shell am start -W -n $APP/.MainActivity; sleep 3
-tap "English" english; sleep 2; adb shell input keyevent HOME; sleep 4; shot english
+need tap "English" english; sleep 2; home english
+# After yatsı the sabah shown is tomorrow's and may not carry today's tick
+adb shell date 122018302026.00; sleep 8; shot night
 adb logcat -d > log.txt
 if grep -A3 "FATAL EXCEPTION" log.txt | grep -q "$APP"; then echo "The app crashed"; exit 1; fi
+exit $((bad > 0))

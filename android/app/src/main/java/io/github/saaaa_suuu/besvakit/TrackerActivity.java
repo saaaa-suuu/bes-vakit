@@ -1,0 +1,153 @@
+package io.github.saaaa_suuu.besvakit;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+
+/** The tracker (the website) inside this app, so that the widget can show what was prayed. */
+public class TrackerActivity extends Activity {
+    private static final int OPEN = 1, SAVE = 2;
+    // Hands the records to the widget now and after every change, and saves backups as a real file
+    private static final String CONNECT = "(() => { if (window.besvakitConnected) return; window.besvakitConnected = true;"
+            + "const KEY = 'besvakit.v1', read = () => localStorage.getItem(KEY) || '{}', set = Storage.prototype.setItem;"
+            + "Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (k === KEY) BesVakitApp.records(read()); };"
+            + "document.getElementById('export')?.addEventListener('click', e => { e.stopImmediatePropagation();"
+            + "BesVakitApp.backup(JSON.stringify({ app: 'besvakit', version: 1, data: JSON.parse(read()) }, null, 1)); }, true);"
+            + "BesVakitApp.records(read()); })()";
+
+    private WebView web;
+    private TextView offline;
+    private ValueCallback<Uri[]> chooser;
+    private String backup;
+    private boolean failed;
+
+    @Override
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        web = new WebView(this);
+        web.setBackgroundColor(0);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true);
+        web.getSettings().setAllowFileAccess(false);
+        web.addJavascriptInterface(new Bridge(), "BesVakitApp");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if (request.getUrl().toString().startsWith(Store.SITE)) return false;
+                try { // only our own site opens in here
+                    startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl()));
+                } catch (ActivityNotFoundException ignored) { /* nothing can open it */ }
+                return true;
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request.isForMainFrame()) failed = true;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                web.setVisibility(failed ? View.INVISIBLE : View.VISIBLE);
+                offline.setVisibility(failed ? View.VISIBLE : View.GONE);
+                if (!failed && url.startsWith(Store.SITE)) web.evaluateJavascript(CONNECT, null);
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (chooser != null) chooser.onReceiveValue(null);
+                chooser = callback;
+                // Many phones do not recognise .json, so show every file; the tracker checks the content
+                Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                try {
+                    startActivityForResult(pick, OPEN);
+                } catch (ActivityNotFoundException e) {
+                    chooser = null;
+                    return false;
+                }
+                return true;
+            }
+        });
+
+        offline = new TextView(this);
+        offline.setText(Store.texts(this).offline);
+        offline.setTextSize(17);
+        offline.setGravity(Gravity.CENTER);
+        offline.setPadding(64, 64, 64, 64);
+        offline.setVisibility(View.GONE);
+        offline.setOnClickListener(v -> load());
+
+        FrameLayout frame = new FrameLayout(this);
+        frame.setFitsSystemWindows(true);
+        frame.addView(web);
+        frame.addView(offline);
+        setContentView(frame);
+        load();
+    }
+
+    private void load() {
+        failed = false;
+        web.loadUrl(Store.SITE);
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent intent) {
+        super.onActivityResult(request, result, intent);
+        Uri file = result == RESULT_OK && intent != null ? intent.getData() : null;
+        if (request == OPEN && chooser != null) {
+            chooser.onReceiveValue(file == null ? null : new Uri[] {file});
+            chooser = null;
+        } else if (request == SAVE && file != null && backup != null) {
+            try (OutputStream out = getContentResolver().openOutputStream(file)) {
+                if (out == null) throw new IOException("no file");
+                out.write(backup.getBytes(StandardCharsets.UTF_8));
+            } catch (IOException e) {
+                android.widget.Toast.makeText(this, Store.texts(this).saveFailed, android.widget.Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        web.destroy();
+        super.onDestroy();
+    }
+
+    private final class Bridge {
+        @JavascriptInterface
+        public void records(String json) {
+            if (Store.saveRecords(getApplicationContext(), json)) PrayerWidget.updateAll(getApplicationContext());
+        }
+
+        @JavascriptInterface
+        public void backup(String json) {
+            runOnUiThread(() -> {
+                backup = json;
+                try {
+                    startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType("application/json").putExtra(Intent.EXTRA_TITLE, "bes-vakit-" + LocalDate.now() + ".json"), SAVE);
+                } catch (ActivityNotFoundException ignored) { /* no file app on this phone */ }
+            });
+        }
+    }
+}

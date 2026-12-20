@@ -14,6 +14,9 @@ final class PrayerTimes {
     static final String CITY = "Den Haag";
     static final ZoneId ZONE = ZoneId.of("Europe/Amsterdam");
 
+    /** The names in the tracker's records, in the order of Day.times; sunrise is not a prayer. */
+    static final String[] IDS = {"sabah", null, "ogle", "ikindi", "aksam", "yatsi"};
+
     static final class Day {
         final String hijri;
         final LocalTime[] times; // sabah, güneş, öğle, ikindi, akşam, yatsı
