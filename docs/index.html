@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Beş Vakit</title>
+<meta name="description" content="Beş vakit namazını haftalık takip et.">
+<meta name="theme-color" content="#e9edf3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10162b" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Sky colours: one gradient per prayer, reused by every window -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="g-sabah" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sabah-a"/><stop offset="1" class="sabah-b"/></linearGradient>
+    <linearGradient id="g-ogle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="ogle-a"/><stop offset="1" class="ogle-b"/></linearGradient>
+    <linearGradient id="g-ikindi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="ikindi-a"/><stop offset="1" class="ikindi-b"/></linearGradient>
+    <linearGradient id="g-aksam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="aksam-a"/><stop offset="1" class="aksam-b"/></linearGradient>
+    <linearGradient id="g-yatsi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="yatsi-a"/><stop offset="1" class="yatsi-b"/></linearGradient>
+    <clipPath id="arch"><path d="M3 46V20C3 11 13 8 20 1.5C27 8 37 11 37 20V46Z"/></clipPath>
+  </defs>
+</svg>
+
+<main>
+  <header>
+    <button class="nav" id="prev" aria-label="Önceki hafta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="title">
+      <h1 id="range"></h1>
+      <button id="today" type="button">Bugüne dön</button>
+      <p id="which"></p>
+    </div>
+    <button class="nav" id="next" aria-label="Sonraki hafta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </header>
+
+  <section class="summary" aria-live="polite">
+    <p class="count"><strong id="done"></strong><span id="total"></span></p>
+    <p id="message"></p>
+  </section>
+
+  <div id="pager" tabindex="-1"></div>
+
+  <ul class="legend" id="legend" aria-label="Nasıl kullanılır"></ul>
+
+  <section class="card" aria-labelledby="kaza-h">
+    <div class="card-head"><h2 id="kaza-h">Kaza listem</h2><span id="kaza-n"></span></div>
+    <div id="gaps" hidden></div>
+    <ul id="kaza"></ul>
+    <button id="more" class="text" type="button" hidden></button>
+    <p id="kaza-empty"></p>
+  </section>
+
+  <section class="weeks-wrap" aria-labelledby="weeks-h">
+    <h2 id="weeks-h">Bütün haftalar</h2>
+    <div id="weeks"></div>
+  </section>
+
+  <footer>
+    <p>Kayıtların sadece bu telefonda durur, hiçbir yere gönderilmez.</p>
+    <div>
+      <button class="text" id="export" type="button">Yedek al</button>
+      <button class="text" id="import" type="button">Yedeği yükle</button>
+      <input type="file" id="file" accept="application/json,.json" hidden>
+    </div>
+  </footer>
+</main>
+
+<div id="toast" role="status"><span></span><button type="button">Geri al</button></div>
+<script src="app.js"></script>
+</body>
+</html>
