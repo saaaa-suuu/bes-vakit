@@ -1,7 +1,7 @@
 // The whole app is kept on the phone, so it opens instantly and works offline.
 // IMPORTANT: raise this number with every release; phones then download the new version as one set.
-const CACHE = 'besvakit-2';
-const FILES = ['./', 'style.css', 'times.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'besvakit-3';
+const FILES = ['./', 'style.css', 'i18n.js', 'times.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE)

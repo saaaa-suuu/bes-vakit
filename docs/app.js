@@ -4,19 +4,19 @@
 const START = '2026-12-01';
 const END = '2027-01-31';
 
-const PRAYERS = [
-  { id: 'sabah', name: 'Sabah' },
-  { id: 'ogle', name: 'Öğle' },
-  { id: 'ikindi', name: 'İkindi' },
-  { id: 'aksam', name: 'Akşam' },
-  { id: 'yatsi', name: 'Yatsı' },
-];
-const DAYS_SHORT = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
-const DAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
-const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+/* ---------- Language and theme ---------- */
+const SETTINGS = 'besvakit.settings';
+const settings = { lang: 'tr', theme: 'auto' };
+try {
+  const saved = JSON.parse(localStorage.getItem(SETTINGS)) || {};
+  if (Object.hasOwn(STR, saved.lang)) settings.lang = saved.lang;
+  if (['light', 'dark', 'auto'].includes(saved.theme)) settings.theme = saved.theme;
+} catch { /* keep the defaults */ }
+let L = STR[settings.lang];
+
+const PRAYERS = ['sabah', 'ogle', 'ikindi', 'aksam', 'yatsi'].map(id => ({ id, get name() { return L.prayers[id]; } }));
 
 /* Cell states: undefined = empty, d = prayed, l = to make up later, m = made up */
-const STATE_TEXT = { d: 'kılındı', l: 'kazaya kaldı', m: 'kazası kılındı' };
 const NEXT = { '': 'd', d: 'l', l: '', m: 'l' };
 
 /* ---------- Dates (local time, keys like 2026-12-20) ---------- */
@@ -25,7 +25,7 @@ const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate(
 const dateOf = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const weekday = d => (d.getDay() + 6) % 7; // Monday = 0
-const longDate = k => { const d = dateOf(k); return `${d.getDate()} ${MONTHS[d.getMonth()]} ${DAYS[weekday(d)]}`; };
+const longDate = k => { const d = dateOf(k); return L.date(d.getDate(), L.months[d.getMonth()], L.days[weekday(d)]); };
 const inRange = k => k >= START && k <= END;
 
 const WEEKS = [];
@@ -66,45 +66,45 @@ let showAll = false;
 const CITY = 'Den Haag', ZONE = 'Europe/Amsterdam';
 function timesOf(k) {
   if (!TIMES[k]) return null;
-  const [hijri, list] = TIMES[k].split('|');
+  const [hijriTr, list] = TIMES[k].split('|');
+  const hijri = hijriTr.replace(/\p{L}+/u, month => L.hijri[month] || month);
   const [sabah, gunes, ogle, ikindi, aksam, yatsi] = list.split(' ');
   return { hijri, sabah, gunes, ogle, ikindi, aksam, yatsi };
 }
 const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
-const duration = n => [n >= 60 ? `${Math.floor(n / 60)} sa` : '', n % 60 ? `${n % 60} dk` : ''].filter(Boolean).join(' ');
-
 // Always the clock of the city, also when the phone is in another country
 function cityNow() {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
-    timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
   }).formatToParts(new Date()).map(x => [x.type, x.value]));
-  return { k: `${p.year}-${p.month}-${p.day}`, min: Number(p.hour) * 60 + Number(p.minute) };
+  return { k: `${p.year}-${p.month}-${p.day}`, sec: Number(p.hour) * 3600 + Number(p.minute) * 60 + Number(p.second) };
 }
 
-/* Which prayer time is it, and what comes next? Returns null when the times are unknown. */
-function nowInfo(k, min) {
+/* The next prayer and the seconds until it, or null when the times are unknown */
+function nextPrayer(k, sec) {
   const t = timesOf(k);
   if (!t) return null;
-  const at = id => toMin(t[id]);
-  const step = (prayer, label, id) => ({ prayer, label, time: t[id], left: at(id) - min });
-  if (min < at('sabah')) return step('yatsi', 'İmsak', 'sabah'); // last night's yatsı continues
-  if (min < at('gunes')) return step('sabah', 'Güneş', 'gunes');
-  if (min < at('ogle')) return step(null, 'Öğle', 'ogle');
-  if (min < at('ikindi')) return step('ogle', 'İkindi', 'ikindi');
-  if (min < at('aksam')) return step('ikindi', 'Akşam', 'aksam');
-  if (min < at('yatsi')) return step('aksam', 'Yatsı', 'yatsi');
+  const p = PRAYERS.find(x => toMin(t[x.id]) * 60 > sec);
+  if (p) return { id: p.id, time: t[p.id], left: toMin(t[p.id]) * 60 - sec };
   const next = timesOf(keyOf(addDays(dateOf(k), 1)));
-  return next ? { prayer: 'yatsi', label: 'İmsak', time: next.sabah, left: 1440 - min + toMin(next.sabah) } : { prayer: 'yatsi' };
+  return next && { id: 'sabah', time: next.sabah, left: 86400 - sec + toMin(next.sabah) * 60 };
 }
+const clock = s => `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
 
+let nowDrawn = '';
 function renderNow() {
-  const { k, min } = cityNow(), n = nowInfo(k, min);
-  $('now').hidden = !n;
-  if (!n) return;
-  const name = PRAYERS.find(p => p.id === n.prayer)?.name;
-  const left = n.time ? `${name ? n.label + ' ' : ''}${n.time}, ${duration(n.left)} kaldı` : '';
-  const html = `${win(n.prayer || 'ogle', n.prayer ? 'd' : '')}<div><strong>${name ? `Şimdi ${name} vakti` : `Sıradaki vakit ${n.label}`}</strong><span>${left}</span></div>`;
-  if ($('now').dataset.html !== html) { $('now').dataset.html = html; $('now').innerHTML = html; }
+  const { k, sec } = cityNow(), t = timesOf(k), n = nextPrayer(k, sec);
+  $('now-left').textContent = n ? clock(n.left) : '';
+  const state = [settings.lang, k, n?.id].join(); // the rest only changes with the day, prayer or language
+  if (state === nowDrawn) return;
+  nowDrawn = state;
+  $('now-date').textContent = longDate(k);
+  $('now-hijri').textContent = t?.hijri || '';
+  $('now-place').textContent = t ? `${CITY}, ${L.sunrise} ${t.gunes}` : CITY;
+  $('now-name').textContent = n ? L.prayers[n.id] : '';
+  $('now-times').innerHTML = t
+    ? PRAYERS.map(p => `<li${n?.id === p.id ? ' class="next" aria-current="true"' : ''}>${p.name}<b>${n?.id === p.id ? n.time : t[p.id]}</b></li>`).join('')
+    : `<li class="none">${L.noTimes}</li>`;
 }
 
 /* The grid shows the times of one day per week: today, or the day you tap */
@@ -118,8 +118,8 @@ function renderTimes() {
   });
   const k = pickedDay(current), t = timesOf(k);
   $('day-info').innerHTML = t
-    ? `<b>${longDate(k)}</b>, ${t.hijri}<br>Güneş ${t.gunes}. Vakitler: ${CITY}, Diyanet`
-    : `<b>${longDate(k)}</b><br>Bu günün vakitleri henüz eklenmedi.`;
+    ? `<b>${longDate(k)}</b>, ${t.hijri}<br>${L.source(t.gunes, CITY)}`
+    : `<b>${longDate(k)}</b><br>${L.noTimes}`;
 }
 
 /* ---------- Drawing ---------- */
@@ -140,11 +140,11 @@ function win(p, state) {
     <path class="inner" d="M6.5 42.5V21C6.5 14 14 11.500 20 6C26 11.500 33.500 14 33.500 21V42.500Z"/>
     <path class="mark" d="M20 20V29L25.500 32"/></svg>`;
 }
-const cellLabel = (k, p) => `${p.name}, ${longDate(k)}: ${STATE_TEXT[get(k, p.id)] || 'boş'}`;
+const cellLabel = (k, p) => `${p.name}, ${longDate(k)}: ${L.states[get(k, p.id)]}`;
 
 function buildPager() {
   $('pager').innerHTML = WEEKS.map(w => `<div class="week"><span class="corner"></span>${
-    w.map((k, i) => `<button type="button" class="day${k === today ? ' is-today' : ''}${inRange(k) ? '' : ' off'}" data-day="${k}"${inRange(k) ? '' : ' disabled'} aria-label="${longDate(k)} vakitlerini göster">${DAYS_SHORT[i]}<b>${dateOf(k).getDate()}</b></button>`).join('')
+    w.map((k, i) => `<button type="button" class="day${k === today ? ' is-today' : ''}${inRange(k) ? '' : ' off'}" data-day="${k}"${inRange(k) ? '' : ' disabled'} aria-label="${L.showTimes(longDate(k))}">${L.daysShort[i]}<b>${dateOf(k).getDate()}</b></button>`).join('')
   }${PRAYERS.map((p, r) => `<div class="label">${p.name}<small></small></div>${
     w.map(k => `<button type="button" class="cell${k === today ? ' is-today' : ''}${r === 4 ? ' last' : ''}" data-k="${k}" data-p="${p.id}"${inRange(k) && k <= today ? '' : ' disabled'} aria-label="${cellLabel(k, p)}">${win(p.id, get(k, p.id))}</button>`).join('')
   }`).join('')}</div>`).join('');
@@ -172,12 +172,12 @@ function weekStats(w) {
 function renderHeader() {
   const w = WEEKS[current], a = dateOf(w[0]), b = dateOf(w[6]);
   $('range').textContent = a.getMonth() === b.getMonth()
-    ? `${a.getDate()} – ${b.getDate()} ${MONTHS[b.getMonth()]}`
-    : `${a.getDate()} ${MONTHS[a.getMonth()]} – ${b.getDate()} ${MONTHS[b.getMonth()]}`;
+    ? `${a.getDate()} – ${b.getDate()} ${L.months[b.getMonth()]}`
+    : `${a.getDate()} ${L.months[a.getMonth()]} – ${b.getDate()} ${L.months[b.getMonth()]}`;
   const here = current === weekOfToday();
   $('today').hidden = here;
   $('which').hidden = !here;
-  $('which').textContent = w.includes(today) ? 'Bu hafta' : '';
+  $('which').textContent = w.includes(today) ? L.thisWeek : '';
   $('prev').disabled = current === 0;
   $('next').disabled = current === WEEKS.length - 1;
 
@@ -194,20 +194,20 @@ function renderHeader() {
 }
 
 function message(w, done, total) {
-  if (done === total) return 'Haftanın bütün pencereleri aydınlandı. Allah kabul etsin.';
-  if (w[0] > today) return 'Bu hafta henüz başlamadı.';
-  if (!w.includes(today) || !inRange(today)) return 'vakit kılındı.';
-  if (dayCount(today) === 5) return 'Bugün beş vakit tamam. Allah kabul etsin.';
+  if (done === total) return L.weekFull;
+  if (w[0] > today) return L.weekFuture;
+  if (!w.includes(today) || !inRange(today)) return L.weekPast;
+  if (dayCount(today) === 5) return L.dayFull;
   const open = PRAYERS.filter(p => !get(today, p.id)).map(p => p.name);
-  if (!open.length) return 'Bugünden kaza kaldı. Hazır olunca kılarsın.';
-  if (open.length === 5) return 'Bugünün pencereleri seni bekliyor.';
-  return `Bugün kalan: ${open.join(', ')}`;
+  if (!open.length) return L.dayKaza;
+  if (open.length === 5) return L.dayEmpty;
+  return L.dayLeft(open.join(', '));
 }
 
 function renderWeeks() {
   $('weeks').innerHTML = WEEKS.map((w, i) => {
     const { done, total } = weekStats(w), h = 45 * done / total, d = dateOf(w[0]);
-    return `<button type="button" data-w="${i}" aria-label="${longDate(w[0])} haftası, ${done} / ${total}">
+    return `<button type="button" data-w="${i}" aria-label="${L.weekAria(longDate(w[0]), done, total)}">
       <svg viewBox="0 0 40 48" aria-hidden="true"><path class="frame" d="${ARCH}"/><g clip-path="url(#arch)"><rect x="0" y="${46 - h}" width="40" height="46"/></g></svg>${d.getDate()}.${d.getMonth() + 1}</button>`;
   }).join('');
 }
@@ -222,18 +222,18 @@ function gaps() {
 
 function renderKaza() {
   const list = Object.keys(data).sort().flatMap(k => PRAYERS.filter(p => get(k, p.id) === 'l').map(p => [k, p]));
-  $('kaza-n').textContent = list.length ? `${list.length} namaz` : '';
+  $('kaza-n').textContent = list.length ? L.kazaCount(list.length) : '';
   $('kaza').innerHTML = (showAll ? list : list.slice(0, 5)).map(([k, p]) =>
-    `<li>${win(p.id, 'l')}<div>${p.name}<small>${longDate(k)}</small></div><button type="button" class="solid" data-k="${k}" data-p="${p.id}" aria-label="${p.name}, ${longDate(k)} kazasını kıldım">Kıldım</button></li>`).join('');
+    `<li>${win(p.id, 'l')}<div>${p.name}<small>${longDate(k)}</small></div><button type="button" class="solid" data-k="${k}" data-p="${p.id}" aria-label="${L.kazaAria(p.name, longDate(k))}">${L.prayedBtn}</button></li>`).join('');
   $('more').hidden = list.length <= 5;
-  $('more').textContent = showAll ? 'Daha az göster' : `Hepsini göster (${list.length})`;
+  $('more').textContent = showAll ? L.showLess : L.showAll(list.length);
   $('kaza-empty').hidden = list.length > 0;
-  $('kaza-empty').textContent = 'Bekleyen kazan yok. Bir vakti kaçırırsan kutusuna iki kez dokun, burada seni bekler.';
+  $('kaza-empty').textContent = L.kazaEmpty;
 
   const g = gaps();
   $('gaps').hidden = !g.length;
   $('gaps').innerHTML = g.length
-    ? `<p>Geçmişte ${g.length} boş kutu var. Kıldıysan doldur, kılamadıysan kazaya ekle.</p><button type="button" class="solid">Kazaya ekle</button>` : '';
+    ? `<p>${L.gaps(g.length)}</p><button type="button" class="solid">${L.gapsBtn}</button>` : '';
 }
 
 function renderInfo() { renderWeeks(); renderHeader(); renderKaza(); }
@@ -249,7 +249,7 @@ function apply(changes, animate) {
   }
   const ok = save();
   renderInfo();
-  if (!ok) toast('Kaydedilemedi. Telefonun hafızasını kontrol et.');
+  if (!ok) toast(L.saveFail);
   return { before, ok };
 }
 function change(changes, text) {
@@ -273,21 +273,21 @@ $('pager').addEventListener('click', e => {
   if (!cell || cell.disabled) return;
   const { k, p } = cell.dataset, s = NEXT[get(k, p)], name = PRAYERS.find(x => x.id === p).name;
   navigator.vibrate?.(s === 'd' ? 12 : 6);
-  change([[k, p, s]], s === 'l' ? `${name} kaza listene eklendi.` : null);
+  change([[k, p, s]], s === 'l' ? L.addedOne(name) : null);
   if (s !== 'l') hideToast();
-  if (s === 'd' && dayCount(k) === 5) toast('Beş vakit tamam. Allah kabul etsin.');
+  if (s === 'd' && dayCount(k) === 5) toast(L.fiveDone);
 });
 
 $('kaza').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   navigator.vibrate?.(12);
-  change([[b.dataset.k, b.dataset.p, 'm']], 'Kazanı kıldın. Allah kabul etsin.');
+  change([[b.dataset.k, b.dataset.p, 'm']], L.madeUp);
 });
 $('gaps').addEventListener('click', e => {
   if (!e.target.closest('button')) return;
   const g = gaps();
-  change(g.map(([k, p]) => [k, p, 'l']), `${g.length} namaz kaza listene eklendi.`);
+  change(g.map(([k, p]) => [k, p, 'l']), L.addedMany(g.length));
 });
 $('toast').lastElementChild.addEventListener('click', () => {
   if (undoList) apply(undoList, false);
@@ -340,26 +340,61 @@ $('file').addEventListener('change', async e => {
   if (!file) return;
   let loaded;
   try { const j = JSON.parse(await file.text()); if (j.app === 'besvakit') loaded = clean(j.data); } catch { /* handled below */ }
-  if (!loaded) return toast('Bu dosya bir Beş Vakit yedeği değil.');
-  if (Object.keys(data).length && !confirm('Şu anki kayıtların yerine yedek yüklensin mi?')) return;
+  if (!loaded) return toast(L.badFile);
+  if (Object.keys(data).length && !confirm(L.replace)) return;
   data = loaded;
   const ok = save();
   buildPager(); renderInfo();
-  toast(ok ? 'Yedek yüklendi.' : 'Kaydedilemedi. Telefonun hafızasını kontrol et.');
+  toast(ok ? L.restored : L.saveFail);
+});
+
+/* ---------- Menu ---------- */
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const theme = settings.theme === 'auto' ? (systemDark.matches ? 'dark' : 'light') : settings.theme;
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#10162b' : '#e9edf3';
+}
+systemDark.addEventListener('change', applyTheme);
+
+function applyLanguage() {
+  L = STR[settings.lang];
+  document.documentElement.lang = settings.lang;
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = L[el.dataset.t]; });
+  document.querySelectorAll('[data-aria]').forEach(el => el.setAttribute('aria-label', L[el.dataset.aria]));
+  $('legend').innerHTML = L.legend.map(([s, t, how]) => `<li>${win('aksam', s)}<span><b>${t}</b>${how}</span></li>`).join('');
+  renderWeeks();
+  buildPager();
+  renderKaza();
+  renderNow();
+}
+function markOptions() {
+  document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', settings[b.dataset.set] === b.dataset.value));
+  for (const key of ['lang', 'theme']) $(`${key}-value`).textContent = document.querySelector(`[data-set="${key}"][data-value="${settings[key]}"]`).textContent;
+}
+$('menu-open').addEventListener('click', () => {
+  hideToast();
+  document.querySelectorAll('#menu details').forEach(d => { d.open = false; });
+  $('menu').showModal();
+});
+$('menu-close').addEventListener('click', () => $('menu').close());
+$('menu').addEventListener('click', e => {
+  if (e.target === $('menu')) return $('menu').close(); // tapped beside the menu
+  const b = e.target.closest('[data-set]');
+  if (!b) return;
+  settings[b.dataset.set] = b.dataset.value;
+  try { localStorage.setItem(SETTINGS, JSON.stringify(settings)); } catch { /* works until the app is closed */ }
+  if (b.dataset.set === 'lang') applyLanguage(); else applyTheme();
+  markOptions(); // after the language change, so the names shown are translated too
 });
 
 /* ---------- Start ---------- */
-$('legend').innerHTML = [['d', 'Kıldım', '1 dokunuş'], ['l', 'Kazaya kaldı', '2 dokunuş'], ['m', 'Kaza ettim', 'listeden']]
-  .map(([s, t, how]) => `<li>${win('aksam', s)}<span><b>${t}</b>${how}</span></li>`).join('');
-
-renderWeeks();
-buildPager();
-renderKaza();
-renderNow();
+applyTheme();
+applyLanguage();
+markOptions();
 
 // A new day may have started while the app was in the background
 function checkDay() {
-  renderNow();
   const now = keyOf(new Date());
   if (now === today) return;
   today = now;
@@ -367,8 +402,9 @@ function checkDay() {
   current = weekOfToday();
   buildPager(); renderInfo();
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDay(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkDay(); renderNow(); } });
 setInterval(checkDay, 10000);
+setInterval(renderNow, 1000);
 
 navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

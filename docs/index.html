@@ -5,8 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Beş Vakit</title>
 <meta name="description" content="Beş vakit namazını haftalık takip et.">
-<meta name="theme-color" content="#e9edf3" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#10162b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#e9edf3">
+<script>
+  // Set the theme before anything is drawn, so the screen does not flash
+  try { var theme = JSON.parse(localStorage.getItem('besvakit.settings')).theme; } catch (e) {}
+  document.documentElement.dataset.theme = theme === 'light' || theme === 'dark' ? theme
+    : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -27,16 +32,25 @@
 </svg>
 
 <main>
-  <section id="now" aria-label="Şu anki vakit" hidden></section>
+  <div class="topbar">
+    <button class="nav" id="menu-open" type="button" data-aria="menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <p>Beş Vakit</p>
+  </div>
+
+  <section id="now" data-aria="timesAria">
+    <div class="now-row"><span id="now-date"></span><span id="now-hijri"></span></div>
+    <div class="now-row"><span id="now-place"></span><span id="now-next"><span id="now-name"></span> <b id="now-left"></b></span></div>
+    <ul id="now-times"></ul>
+  </section>
 
   <header>
-    <button class="nav" id="prev" aria-label="Önceki hafta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="nav" id="prev" data-aria="prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="title">
       <h1 id="range"></h1>
-      <button id="today" type="button">Bugüne dön</button>
+      <button id="today" type="button" data-t="backToday"></button>
       <p id="which"></p>
     </div>
-    <button class="nav" id="next" aria-label="Sonraki hafta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="nav" id="next" data-aria="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   </header>
 
   <section class="summary" aria-live="polite">
@@ -48,10 +62,10 @@
 
   <p id="day-info" aria-live="polite"></p>
 
-  <ul class="legend" id="legend" aria-label="Nasıl kullanılır"></ul>
+  <ul class="legend" id="legend" data-aria="howTo"></ul>
 
   <section class="card" aria-labelledby="kaza-h">
-    <div class="card-head"><h2 id="kaza-h">Kaza listem</h2><span id="kaza-n"></span></div>
+    <div class="card-head"><h2 id="kaza-h" data-t="kazaTitle"></h2><span id="kaza-n"></span></div>
     <div id="gaps" hidden></div>
     <ul id="kaza"></ul>
     <button id="more" class="text" type="button" hidden></button>
@@ -59,21 +73,45 @@
   </section>
 
   <section class="weeks-wrap" aria-labelledby="weeks-h">
-    <h2 id="weeks-h">Bütün haftalar</h2>
+    <h2 id="weeks-h" data-t="allWeeks"></h2>
     <div id="weeks"></div>
   </section>
 
   <footer>
-    <p>Kayıtların sadece bu telefonda durur, hiçbir yere gönderilmez.</p>
+    <p data-t="privacy"></p>
     <div>
-      <button class="text" id="export" type="button">Yedek al</button>
-      <button class="text" id="import" type="button">Yedeği yükle</button>
+      <button class="text" id="export" type="button" data-t="backup"></button>
+      <button class="text" id="import" type="button" data-t="restore"></button>
       <input type="file" id="file" accept="application/json,.json" hidden>
     </div>
   </footer>
 </main>
 
-<div id="toast" role="status"><span></span><button type="button">Geri al</button></div>
+<dialog id="menu" aria-labelledby="menu-h">
+  <div class="menu-head">
+    <h2 id="menu-h" data-t="menu"></h2>
+    <button class="nav" id="menu-close" type="button" data-aria="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <details>
+    <summary><span id="lang-h" data-t="language"></span><span class="value" id="lang-value"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+  <div class="options" role="group" aria-labelledby="lang-h">
+    <button type="button" data-set="lang" data-value="tr" lang="tr">Türkçe</button>
+    <button type="button" data-set="lang" data-value="nl" lang="nl">Nederlands</button>
+    <button type="button" data-set="lang" data-value="en" lang="en">English</button>
+  </div>
+  </details>
+  <details>
+    <summary><span id="theme-h" data-t="theme"></span><span class="value" id="theme-value"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+  <div class="options" role="group" aria-labelledby="theme-h">
+    <button type="button" data-set="theme" data-value="light" data-t="light"></button>
+    <button type="button" data-set="theme" data-value="dark" data-t="dark"></button>
+    <button type="button" data-set="theme" data-value="auto" data-t="auto"></button>
+  </div>
+  </details>
+</dialog>
+
+<div id="toast" role="status"><span></span><button type="button" data-t="undo"></button></div>
+<script src="i18n.js"></script>
 <script src="times.js"></script>
 <script src="app.js"></script>
 </body>
