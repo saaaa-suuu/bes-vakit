@@ -5,10 +5,14 @@ API=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 shot() { adb exec-out screencap -p > "$1.png"; }
 find_() { # the line of the first element whose text or description matches: pattern, kind, file name
   for n in 1 2 3 4; do
-    adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
-    adb pull /sdcard/ui.xml "ui-$3.xml" > /dev/null 2>&1 || continue
+    adb shell rm -f /data/local/tmp/ui.xml; adb shell uiautomator dump /data/local/tmp/ui.xml > /dev/null 2>&1
+    adb pull /data/local/tmp/ui.xml "ui-$3.xml" > /dev/null 2>&1 || continue
     B=$(tr '>' '\n' < "ui-$3.xml" | grep -E "(text|content-desc)=\"($1)\"" | grep "$2" | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr -c '0-9' ' ')
-    [ -n "$B" ] && return 0; sleep 1
+    [ -n "$B" ] && return 0
+    # A slow virtual phone sometimes says that its own home screen hangs: choose "Wait"
+    W=$(tr '>' '\n' < "ui-$3.xml" | grep 'text="Wait"' | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr -c '0-9' ' ')
+    [ -n "$W" ] && (set -- $W; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)))
+    sleep 2
   done
   echo "not found: $1"; return 1
 }
@@ -20,6 +24,7 @@ adb install BesVakitWidget.apk
 adb root; sleep 4; adb wait-for-device
 adb shell settings put global auto_time 0
 adb shell date 122007302026.00
+adb shell input keyevent HOME; sleep 15 # let the home screen finish starting
 adb shell am start -W -n $APP/.MainActivity
 sleep 8; shot app
 need tap "Widget.*ekle" app; sleep 4
@@ -32,6 +37,7 @@ if [ "$API" -ge 34 ]; then
   # The real way: open the tracker, tap a box, then load a backup and save one
   echo "{\"app\":\"besvakit\",\"version\":1,\"data\":$RECORDS}" > test-yedek.json
   adb push test-yedek.json /sdcard/Download/test-yedek.json
+  adb shell content call --uri content://media --method scan_volume --arg external_primary
   adb shell am start -W -n $APP/.MainActivity; sleep 3
   need tap "Beş Vakit.i aç" open; sleep 12; shot tracker
   need tap "Yatsı, 20 Aralık Pazar: boş" cell; sleep 2; shot tapped
@@ -40,7 +46,7 @@ if [ "$API" -ge 34 ]; then
   adb shell am start -W -n $APP/.MainActivity; sleep 2; tap "Beş Vakit.i aç" open2; sleep 5
   for i in 1 2 3 4; do adb shell input swipe 540 1900 540 500 200; sleep 1; done
   need tap "Yedeği yükle" restore; sleep 5; shot files
-  need tap "test-yedek.json" pick "android"; sleep 4; shot replace
+  need tap "test-yedek.json" pick "android"; sleep 5; shot replace
   need tap "OK|Tamam" ok; sleep 3; shot restored
   need tap "Yedek al" backup; sleep 5; shot saving
   need tap "SAVE|Save" save; sleep 3

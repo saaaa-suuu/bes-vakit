@@ -157,7 +157,7 @@ public class PrayerWidget extends AppWidgetProvider {
         for (int id : TIMES) v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_DIP, time);
 
         // What is left over becomes a little air between the parts instead of empty edges
-        float air = Math.max(0, Math.min(8, (height - fixed - text * scale) / 4));
+        float air = Math.max(0, Math.min(14, (height - fixed - text * scale) / 4));
         float dp = c.getResources().getDisplayMetrics().density;
         v.setViewPadding(R.id.times, Math.round(2 * dp), Math.round((8 + air) * dp), Math.round(2 * dp), Math.round((8 + air) * dp));
         v.setViewPadding(R.id.line2, Math.round(10 * dp), Math.round(2 * dp), Math.round(10 * dp), Math.round(air * dp));
