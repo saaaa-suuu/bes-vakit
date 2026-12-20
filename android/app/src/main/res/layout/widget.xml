@@ -8,7 +8,7 @@
     android:background="@drawable/panel"
     android:gravity="center_vertical"
     android:orientation="vertical"
-    android:padding="8dp"
+    android:padding="7dp"
     tools:ignore="HardcodedText">
 
     <LinearLayout
@@ -52,7 +52,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Den Haag, Güneş 08:41"
+            android:text="Den Haag"
             android:textColor="@color/soft"
             android:textSize="14sp" />
         <TextView
@@ -82,9 +82,9 @@
         android:layout_marginTop="7dp"
         android:background="@drawable/panel_in"
         android:orientation="horizontal"
-        android:paddingLeft="4dp"
+        android:paddingLeft="2dp"
         android:paddingTop="8dp"
-        android:paddingRight="4dp"
+        android:paddingRight="2dp"
         android:paddingBottom="8dp">
         <LinearLayout
             android:layout_width="0dp"
@@ -101,8 +101,8 @@
             android:layout_weight="1"
             android:gravity="center_horizontal"
             android:orientation="vertical">
-            <TextView android:id="@+id/name1" style="@style/PrayerName" android:text="Öğle" />
-            <TextView android:id="@+id/time1" style="@style/PrayerTime" android:text="12:45" />
+            <TextView android:id="@+id/name1" style="@style/PrayerName" android:text="Güneş" />
+            <TextView android:id="@+id/time1" style="@style/PrayerTime" android:text="08:41" />
         </LinearLayout>
         <LinearLayout
             android:layout_width="0dp"
@@ -110,8 +110,8 @@
             android:layout_weight="1"
             android:gravity="center_horizontal"
             android:orientation="vertical">
-            <TextView android:id="@+id/name2" style="@style/PrayerName" android:text="İkindi" />
-            <TextView android:id="@+id/time2" style="@style/PrayerTime" android:text="14:20" />
+            <TextView android:id="@+id/name2" style="@style/PrayerName" android:text="Öğle" />
+            <TextView android:id="@+id/time2" style="@style/PrayerTime" android:text="12:45" />
         </LinearLayout>
         <LinearLayout
             android:layout_width="0dp"
@@ -119,8 +119,8 @@
             android:layout_weight="1"
             android:gravity="center_horizontal"
             android:orientation="vertical">
-            <TextView android:id="@+id/name3" style="@style/PrayerName" android:text="Akşam" />
-            <TextView android:id="@+id/time3" style="@style/PrayerTime" android:text="16:39" />
+            <TextView android:id="@+id/name3" style="@style/PrayerName" android:text="İkindi" />
+            <TextView android:id="@+id/time3" style="@style/PrayerTime" android:text="14:20" />
         </LinearLayout>
         <LinearLayout
             android:layout_width="0dp"
@@ -128,8 +128,17 @@
             android:layout_weight="1"
             android:gravity="center_horizontal"
             android:orientation="vertical">
-            <TextView android:id="@+id/name4" style="@style/PrayerName" android:text="Yatsı" />
-            <TextView android:id="@+id/time4" style="@style/PrayerTime" android:text="18:25" />
+            <TextView android:id="@+id/name4" style="@style/PrayerName" android:text="Akşam" />
+            <TextView android:id="@+id/time4" style="@style/PrayerTime" android:text="16:39" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+            <TextView android:id="@+id/name5" style="@style/PrayerName" android:text="Yatsı" />
+            <TextView android:id="@+id/time5" style="@style/PrayerTime" android:text="18:25" />
         </LinearLayout>
     </LinearLayout>
 

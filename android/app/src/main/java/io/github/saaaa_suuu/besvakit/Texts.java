@@ -6,25 +6,24 @@ import java.util.Locale;
 
 /** All texts, in the three languages of the web app. */
 enum Texts {
-    TR("tr", "d MMMM EEEE", new String[] {"Sabah", "Öğle", "İkindi", "Akşam", "Yatsı"}, "Güneş",
+    TR("tr", "d MMMM EEEE", new String[] {"Sabah", "Güneş", "Öğle", "İkindi", "Akşam", "Yatsı"},
             "Bu günün vakitleri henüz eklenmedi.", "Widget dili", "Widget'ı ana ekrana ekle", "Beş Vakit'i aç",
             "Düğme çalışmazsa: ana ekranda boş bir yere uzun bas, Widget'lar bölümünden Beş Vakit Widget'ı seç."),
-    NL("nl", "EEEE d MMMM", new String[] {"Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"}, "Zon op",
+    NL("nl", "EEEE d MMMM", new String[] {"Fajr", "Zon op", "Dhuhr", "Asr", "Maghrib", "Isha"},
             "De tijden van deze dag zijn nog niet toegevoegd.", "Taal van de widget", "Widget op startscherm zetten", "Beş Vakit openen",
             "Werkt de knop niet? Houd een lege plek op je startscherm ingedrukt, kies Widgets en dan Beş Vakit Widget."),
-    EN("en", "EEEE d MMMM", new String[] {"Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"}, "Sunrise",
+    EN("en", "EEEE d MMMM", new String[] {"Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"},
             "The times for this day have not been added yet.", "Widget language", "Add widget to home screen", "Open Beş Vakit",
             "If the button does not work: press and hold an empty spot on your home screen, choose Widgets, then Beş Vakit Widget.");
 
-    final String code, sunrise, missing, language, add, open, hint;
-    final String[] prayers;
+    final String code, missing, language, add, open, hint;
+    final String[] names;
     private final DateTimeFormatter date;
 
-    Texts(String code, String pattern, String[] prayers, String sunrise, String missing, String language, String add, String open, String hint) {
+    Texts(String code, String pattern, String[] names, String missing, String language, String add, String open, String hint) {
         this.code = code;
         this.date = DateTimeFormatter.ofPattern(pattern, new Locale(code));
-        this.prayers = prayers;
-        this.sunrise = sunrise;
+        this.names = names;
         this.missing = missing;
         this.language = language;
         this.add = add;

@@ -23,8 +23,8 @@ import java.time.ZonedDateTime;
 import java.util.Map;
 
 public class PrayerWidget extends AppWidgetProvider {
-    private static final int[] NAMES = {R.id.name0, R.id.name1, R.id.name2, R.id.name3, R.id.name4};
-    private static final int[] TIMES = {R.id.time0, R.id.time1, R.id.time2, R.id.time3, R.id.time4};
+    private static final int[] NAMES = {R.id.name0, R.id.name1, R.id.name2, R.id.name3, R.id.name4, R.id.name5};
+    private static final int[] TIMES = {R.id.time0, R.id.time1, R.id.time2, R.id.time3, R.id.time4, R.id.time5};
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -69,12 +69,12 @@ public class PrayerWidget extends AppWidgetProvider {
 
         v.setTextViewText(R.id.date, t.date(now.toLocalDate()));
         v.setTextViewText(R.id.hijri, day == null ? "" : t.hijri(day.hijri));
-        v.setTextViewText(R.id.place, day == null ? PrayerTimes.CITY : PrayerTimes.CITY + ", " + t.sunrise + " " + day.sunrise);
+        v.setTextViewText(R.id.place, PrayerTimes.CITY);
 
         v.setViewVisibility(R.id.next, next == null ? View.GONE : View.VISIBLE);
         v.setViewVisibility(R.id.left, next == null ? View.GONE : View.VISIBLE);
         if (next != null) {
-            v.setTextViewText(R.id.next, t.prayers[next.prayer]);
+            v.setTextViewText(R.id.next, t.names[next.index]);
             v.setChronometerCountDown(R.id.left, true);
             v.setChronometer(R.id.left, SystemClock.elapsedRealtime() + Duration.between(now, next.at).toMillis(), null, true);
         } else {
@@ -85,11 +85,11 @@ public class PrayerWidget extends AppWidgetProvider {
         v.setViewVisibility(R.id.missing, day == null ? View.VISIBLE : View.GONE);
         v.setTextViewText(R.id.missing, t.missing);
         if (day != null) {
-            for (int i = 0; i < 5; i++) {
-                boolean isNext = next != null && next.prayer == i;
+            for (int i = 0; i < 6; i++) {
+                boolean isNext = next != null && next.index == i;
                 // After yatsı the highlighted sabah is tomorrow's
-                String time = isNext ? next.at.toLocalTime().toString() : day.prayers[i].toString();
-                v.setTextViewText(NAMES[i], style(t.prayers[i], isNext));
+                String time = isNext ? next.at.toLocalTime().toString() : day.times[i].toString();
+                v.setTextViewText(NAMES[i], style(t.names[i], isNext));
                 v.setTextViewText(TIMES[i], style(time, isNext));
                 v.setTextColor(NAMES[i], c.getColor(isNext ? R.color.light : R.color.soft));
                 v.setTextColor(TIMES[i], c.getColor(isNext ? R.color.panel : R.color.light));
@@ -110,7 +110,7 @@ public class PrayerWidget extends AppWidgetProvider {
         return s;
     }
 
-    /** Wakes up at the next prayer, or at midnight for the new date, whichever comes first. */
+    /** Wakes up at the next time, or at midnight for the new date, whichever comes first. */
     private static void schedule(Context c, Map<LocalDate, PrayerTimes.Day> days, ZonedDateTime now) {
         ZonedDateTime at = now.toLocalDate().plusDays(1).atStartOfDay(PrayerTimes.ZONE);
         PrayerTimes.Next next = PrayerTimes.next(days, now);

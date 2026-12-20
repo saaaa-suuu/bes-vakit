@@ -16,11 +16,14 @@ tap "Widget.*ekle" app; sleep 4; shot ask
 tap "Add automatically|Add to home screen" ask || true; sleep 3
 adb shell input keyevent HOME; sleep 4; shot home
 adb shell dumpsys appwidget | grep -A4 "$APP" > appwidget.txt
-# 12:44:30 in Den Haag; öğle starts at 12:45, so the highlight has to move to ikindi
+# 08:40:30 in Den Haag; the sun rises at 08:41, so the highlight has to move from sunrise to öğle
 adb root; sleep 5; adb wait-for-device
 adb shell settings put global auto_time 0
-adb shell date 122011442026.30
+adb shell date 122007402026.30
 sleep 15; shot before; adb shell date > clock.txt
 sleep 40; shot after; adb shell date >> clock.txt
+# The longest names, on the home screen
+adb shell am start -W -n $APP/.MainActivity; sleep 3
+tap "English" english; sleep 2; adb shell input keyevent HOME; sleep 4; shot english
 adb logcat -d > log.txt
 if grep -A3 "FATAL EXCEPTION" log.txt | grep -q "$APP"; then echo "The app crashed"; exit 1; fi
