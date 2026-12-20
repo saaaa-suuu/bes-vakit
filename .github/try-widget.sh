@@ -3,11 +3,11 @@
 APP=io.github.saaaa_suuu.besvakit
 API=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 shot() { adb exec-out screencap -p > "$1.png"; }
-find_() { # the line of the first element whose text or description matches: pattern, kind, file name
+find_() { # the line of the first element whose text, description or id matches: pattern, kind, file name
   for n in 1 2 3 4; do
     adb shell rm -f /data/local/tmp/ui.xml; adb shell uiautomator dump /data/local/tmp/ui.xml > /dev/null 2>&1
     adb pull /data/local/tmp/ui.xml "ui-$3.xml" > /dev/null 2>&1 || continue
-    B=$(tr '>' '\n' < "ui-$3.xml" | grep -E "(text|content-desc)=\"($1)\"" | grep "$2" | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr -c '0-9' ' ')
+    B=$(tr '>' '\n' < "ui-$3.xml" | grep -E "(text|content-desc|resource-id)=\"($1)\"" | grep "$2" | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr -c '0-9' ' ')
     [ -n "$B" ] && return 0
     # A slow virtual phone sometimes says that its own home screen hangs: choose "Wait"
     W=$(tr '>' '\n' < "ui-$3.xml" | grep 'text="Wait"' | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr -c '0-9' ' ')
@@ -52,7 +52,7 @@ if [ "$API" -ge 34 ]; then
   for i in 1 2 3 4 5; do adb shell input swipe 540 600 540 1900 150; done; sleep 1
   need tap "Menü" menu; sleep 2
   need tap "Şehir.*" city "android"; sleep 2
-  need tap "Şehir ara" search "EditText"; sleep 1; adb shell input text leiden; sleep 2
+  need tap "city-search" search "EditText"; sleep 1; adb shell input text leiden; sleep 2
   need tap "Leiden" leiden; sleep 4; shot city
   adb shell input keyevent BACK; sleep 1
   home city-widget; need find_ "Leiden" TextView city-widget
