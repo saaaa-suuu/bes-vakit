@@ -61,7 +61,7 @@ else
 fi
 home ticks
 # Tapping the widget, also a second time, opens one tracker
-for n in 1 2; do need tap "20 Aralık Pazar" "widget$n" "$APP"; sleep 5; shot "open$n"; adb shell input keyevent HOME; sleep 3; done
+for n in 1 2; do adb shell input tap 400 330; sleep 6; shot "open$n"; adb shell dumpsys activity activities | grep -m1 -i "ResumedActivity" > "top$n.txt"; need grep -q TrackerActivity "top$n.txt"; adb shell input keyevent HOME; sleep 3; done
 adb shell dumpsys activity activities | grep -oE "Hist .*TrackerActivity" > trackers.txt; cat trackers.txt
 need test "$(grep -c Tracker trackers.txt)" = 1
 
