@@ -19,8 +19,9 @@ let L = STR[settings.lang];
 const PRAYERS = ['sabah', 'ogle', 'ikindi', 'aksam', 'yatsi'].map(id => ({ id, get name() { return L.prayers[id]; } }));
 
 /* Cell states: undefined = empty, d = prayed, l = to make up later, m = made up */
-/* A tap fills or empties a box (a made-up one goes back to the list); pressing and holding sets l */
-const NEXT = { '': 'd', d: '', l: '', m: 'l' };
+/* 1 tap: prayed, 2 taps: kaza, a 3rd tap empties the box (a made-up one goes back to the list).
+   Pressing and holding a kaza box: made up. */
+const NEXT = { '': 'd', d: 'l', l: '', m: 'l' };
 
 /* ---------- Dates (local time, keys like 2026-12-20) ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -106,11 +107,14 @@ function cityNow() {
   return { k: `${p.year}-${p.month}-${p.day}`, sec: Number(p.hour) * 3600 + Number(p.minute) * 60 + Number(p.second) };
 }
 
-/* The next prayer and the seconds until it, or null when the times are unknown */
+/* The six times of the top panel: the five prayers and sunrise, which ends the time of sabah */
+const SLOTS = [PRAYERS[0], { id: 'gunes', get name() { return L.sunrise; } }, ...PRAYERS.slice(1)];
+
+/* The next time (sunrise counts too) and the seconds until it, or null when the times are unknown */
 function nextPrayer(k, sec) {
   const t = timesOf(k);
   if (!t) return null;
-  const p = PRAYERS.find(x => toMin(t[x.id]) * 60 > sec);
+  const p = SLOTS.find(x => toMin(t[x.id]) * 60 > sec);
   if (p) return { id: p.id, time: t[p.id], left: toMin(t[p.id]) * 60 - sec };
   const next = timesOf(keyOf(addDays(dateOf(k), 1)));
   return next && { id: 'sabah', time: next.sabah, left: 86400 - sec + toMin(next.sabah) * 60 };
@@ -126,10 +130,10 @@ function renderNow() {
   nowDrawn = state;
   $('now-date').textContent = longDate(k);
   $('now-hijri').textContent = t?.hijri || '';
-  $('now-place').textContent = t ? `${cityName()}, ${L.sunrise} ${t.gunes}` : cityName();
-  $('now-name').textContent = n ? L.prayers[n.id] : '';
+  $('now-place').textContent = cityName();
+  $('now-name').textContent = n ? SLOTS.find(x => x.id === n.id).name : '';
   $('now-times').innerHTML = t
-    ? PRAYERS.map(p => `<li${n?.id === p.id ? ' class="next" aria-current="true"' : ''}>${p.name}<b>${n?.id === p.id ? n.time : t[p.id]}</b></li>`).join('')
+    ? SLOTS.map(p => `<li${n?.id === p.id ? ' class="next" aria-current="true"' : ''}>${p.name}<b>${n?.id === p.id ? n.time : t[p.id]}</b></li>`).join('')
     : `<li class="none">${L.noTimes}</li>`;
 }
 
@@ -302,19 +306,19 @@ $('pager').addEventListener('click', e => {
 function mark(cell, s) {
   const { k, p } = cell.dataset, name = PRAYERS.find(x => x.id === p).name;
   navigator.vibrate?.(s === 'd' ? 12 : 6);
-  change([[k, p, s]], s === 'l' ? L.addedOne(name) : null);
-  if (s !== 'l') hideToast();
+  change([[k, p, s]], s === 'l' ? L.addedOne(name) : s === 'm' ? L.madeUp : null);
+  if (s !== 'l' && s !== 'm') hideToast();
   if (s === 'd' && dayCount(k) === 5) toast(L.fiveDone);
 }
 
-// Press and hold = kaza. Moving the finger (swiping or scrolling) cancels it.
+// Press and hold a kaza box = made up. Moving the finger (swiping or scrolling) cancels it.
 const HOLD_MS = 450, STEP_MS = 50;
 let held = false, pressed = null, holdTimer;
 function hold(cell) {
   clearInterval(holdTimer);
   if (!cell || cell.disabled || held) return;
   held = !!pressed; // the click that may follow this press must not count as a tap
-  if (get(cell.dataset.k, cell.dataset.p) !== 'l') mark(cell, 'l');
+  if (get(cell.dataset.k, cell.dataset.p) === 'l') mark(cell, 'm');
 }
 function release() {
   clearInterval(holdTimer);

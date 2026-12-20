@@ -122,9 +122,9 @@ header { display: grid; grid-template-columns: 44px 1fr 44px; align-items: cente
 #now-hijri, #now-place { color: var(--panel-soft); }
 #now-next { white-space: nowrap; font-variant-numeric: tabular-nums; }
 #now-left { font-weight: 650; }
-#now-times { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--panel-in); border-radius: 16px; padding: 10px 4px; margin-top: 6px; text-align: center; }
+#now-times { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); background: var(--panel-in); border-radius: 16px; padding: 10px 4px; margin-top: 6px; text-align: center; }
 #now-times li { font-size: 14px; color: var(--panel-soft); }
-#now-times b { display: block; width: fit-content; margin: 4px auto 0; padding: 3px 9px; border-radius: 12px; font-size: 16px; font-weight: 600; color: #f3f5fb; font-variant-numeric: tabular-nums; }
+#now-times b { display: block; width: fit-content; margin: 4px auto 0; padding: 3px clamp(2px, (100vw - 340px) / 8, 7px); border-radius: 12px; font-size: clamp(14px, 4.4vw, 16px); font-weight: 600; color: #f3f5fb; font-variant-numeric: tabular-nums; }
 #now-times .next { color: #fff; font-weight: 700; }
 #now-times .next b { background: #ffe9b0; color: #1b2340; font-weight: 700; }
 #now-times .none { grid-column: 1 / -1; padding: 6px; }
@@ -236,6 +236,8 @@ footer div { display: flex; gap: 24px; color: var(--ink); }
 
 /* Very narrow phones */
 @media (max-width: 350px) {
-  #now-times b { font-size: 15px; padding: 3px 5px; }
+  #now-times { padding: 10px 2px; }
+  #now-times b { font-size: 14px; padding: 3px 3px; }
+  #now-times li { font-size: 13px; }
   .now-row { font-size: 14px; }
 }
