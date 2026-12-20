@@ -21,7 +21,8 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".TrackerActivity" android:exported="false" android:theme="@style/Tracker"
+        <!-- Only one tracker at a time: a second one could overwrite newer records with older ones -->
+        <activity android:name=".TrackerActivity" android:exported="false" android:launchMode="singleTask" android:taskAffinity="" android:theme="@style/Tracker"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
 
         <receiver android:name=".PrayerWidget" android:exported="true" android:label="@string/widget_name">

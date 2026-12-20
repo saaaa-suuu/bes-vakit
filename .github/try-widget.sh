@@ -60,6 +60,10 @@ else
   adb shell am start -W -n $APP/.MainActivity; sleep 3
 fi
 home ticks
+# Tapping the widget, also a second time, opens one tracker
+for n in 1 2; do need tap "20 Aralık Pazar" "widget$n" "$APP"; sleep 5; shot "open$n"; adb shell input keyevent HOME; sleep 3; done
+adb shell dumpsys activity activities | grep -oE "Hist .*TrackerActivity" > trackers.txt; cat trackers.txt
+need test "$(grep -c Tracker trackers.txt)" = 1
 
 # 08:40:30 in Den Haag; the sun rises at 08:41, so the highlight has to move from sunrise to öğle
 adb shell date 122007402026.30
