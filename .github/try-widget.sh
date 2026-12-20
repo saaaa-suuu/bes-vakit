@@ -55,7 +55,10 @@ if [ "$API" -ge 34 ]; then
   need tap "city-search" search "EditText"; sleep 1; adb shell input text leiden; sleep 2
   need tap "Leiden" leiden; sleep 4; shot city
   adb shell input keyevent BACK; sleep 1
-  home city-widget; need find_ "Leiden" TextView city-widget
+  home city-widget # the home screen cannot be read as text: check what the widget was given
+  city_saved() { adb shell cat /data/data/$APP/shared_prefs/besvakit.xml | tee city-prefs.txt | grep -q '"cityName">Leiden<' &&
+    adb shell cat /data/data/$APP/files/times-13973.js | grep -q '"2026-12-20":"[^"]*|06:41 08:41 12:44 14:19 16:38 18:24"'; }
+  need city_saved
   adb shell am start -W -n $APP/.MainActivity; sleep 2; tap "Beş Vakit.i aç" open3; sleep 4
   for i in 1 2 3 4; do adb shell input swipe 540 1900 540 500 200; sleep 1; done
   need tap "Yedek al" backup; sleep 5; shot saving
