@@ -62,6 +62,66 @@ const weekOfToday = () => {
 let current = weekOfToday();
 let showAll = false;
 
+/* ---------- Prayer times (data in times.js) ---------- */
+const CITY = 'Den Haag', ZONE = 'Europe/Amsterdam';
+function timesOf(k) {
+  if (!TIMES[k]) return null;
+  const [hijri, list] = TIMES[k].split('|');
+  const [sabah, gunes, ogle, ikindi, aksam, yatsi] = list.split(' ');
+  return { hijri, sabah, gunes, ogle, ikindi, aksam, yatsi };
+}
+const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const duration = n => [n >= 60 ? `${Math.floor(n / 60)} sa` : '', n % 60 ? `${n % 60} dk` : ''].filter(Boolean).join(' ');
+
+// Always the clock of the city, also when the phone is in another country
+function cityNow() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  return { k: `${p.year}-${p.month}-${p.day}`, min: Number(p.hour) * 60 + Number(p.minute) };
+}
+
+/* Which prayer time is it, and what comes next? Returns null when the times are unknown. */
+function nowInfo(k, min) {
+  const t = timesOf(k);
+  if (!t) return null;
+  const at = id => toMin(t[id]);
+  const step = (prayer, label, id) => ({ prayer, label, time: t[id], left: at(id) - min });
+  if (min < at('sabah')) return step('yatsi', 'İmsak', 'sabah'); // last night's yatsı continues
+  if (min < at('gunes')) return step('sabah', 'Güneş', 'gunes');
+  if (min < at('ogle')) return step(null, 'Öğle', 'ogle');
+  if (min < at('ikindi')) return step('ogle', 'İkindi', 'ikindi');
+  if (min < at('aksam')) return step('ikindi', 'Akşam', 'aksam');
+  if (min < at('yatsi')) return step('aksam', 'Yatsı', 'yatsi');
+  const next = timesOf(keyOf(addDays(dateOf(k), 1)));
+  return next ? { prayer: 'yatsi', label: 'İmsak', time: next.sabah, left: 1440 - min + toMin(next.sabah) } : { prayer: 'yatsi' };
+}
+
+function renderNow() {
+  const { k, min } = cityNow(), n = nowInfo(k, min);
+  $('now').hidden = !n;
+  if (!n) return;
+  const name = PRAYERS.find(p => p.id === n.prayer)?.name;
+  const left = n.time ? `${name ? n.label + ' ' : ''}${n.time}, ${duration(n.left)} kaldı` : '';
+  const html = `${win(n.prayer || 'ogle', n.prayer ? 'd' : '')}<div><strong>${name ? `Şimdi ${name} vakti` : `Sıradaki vakit ${n.label}`}</strong><span>${left}</span></div>`;
+  if ($('now').dataset.html !== html) { $('now').dataset.html = html; $('now').innerHTML = html; }
+}
+
+/* The grid shows the times of one day per week: today, or the day you tap */
+const picked = {};
+const pickedDay = i => picked[i] || (WEEKS[i].includes(today) && inRange(today) ? today : WEEKS[i].find(inRange));
+function renderTimes() {
+  WEEKS.forEach((w, i) => {
+    const k = pickedDay(i), t = timesOf(k), page = $('pager').children[i];
+    page.querySelectorAll('.day').forEach(el => el.setAttribute('aria-pressed', el.dataset.day === k));
+    page.querySelectorAll('.label small').forEach((el, r) => { el.textContent = t ? t[PRAYERS[r].id] : ''; });
+  });
+  const k = pickedDay(current), t = timesOf(k);
+  $('day-info').innerHTML = t
+    ? `<b>${longDate(k)}</b>, ${t.hijri}<br>Güneş ${t.gunes}. Vakitler: ${CITY}, Diyanet`
+    : `<b>${longDate(k)}</b><br>Bu günün vakitleri henüz eklenmedi.`;
+}
+
 /* ---------- Drawing ---------- */
 const $ = id => document.getElementById(id);
 const ARCH = 'M3 46V20C3 11 13 8 20 1.5C27 8 37 11 37 20V46Z';
@@ -84,8 +144,8 @@ const cellLabel = (k, p) => `${p.name}, ${longDate(k)}: ${STATE_TEXT[get(k, p.id
 
 function buildPager() {
   $('pager').innerHTML = WEEKS.map(w => `<div class="week"><span class="corner"></span>${
-    w.map((k, i) => `<div class="day${k === today ? ' is-today' : ''}${inRange(k) ? '' : ' off'}" data-day="${k}">${DAYS_SHORT[i]}<b>${dateOf(k).getDate()}</b></div>`).join('')
-  }${PRAYERS.map((p, r) => `<div class="label">${p.name}</div>${
+    w.map((k, i) => `<button type="button" class="day${k === today ? ' is-today' : ''}${inRange(k) ? '' : ' off'}" data-day="${k}"${inRange(k) ? '' : ' disabled'} aria-label="${longDate(k)} vakitlerini göster">${DAYS_SHORT[i]}<b>${dateOf(k).getDate()}</b></button>`).join('')
+  }${PRAYERS.map((p, r) => `<div class="label">${p.name}<small></small></div>${
     w.map(k => `<button type="button" class="cell${k === today ? ' is-today' : ''}${r === 4 ? ' last' : ''}" data-k="${k}" data-p="${p.id}"${inRange(k) && k <= today ? '' : ' disabled'} aria-label="${cellLabel(k, p)}">${win(p.id, get(k, p.id))}</button>`).join('')
   }`).join('')}</div>`).join('');
   WEEKS.flat().forEach(paintDay);
@@ -120,6 +180,8 @@ function renderHeader() {
   $('which').textContent = w.includes(today) ? 'Bu hafta' : '';
   $('prev').disabled = current === 0;
   $('next').disabled = current === WEEKS.length - 1;
+
+  renderTimes();
 
   const { done, total } = weekStats(w);
   $('done').textContent = done;
@@ -205,6 +267,8 @@ function toast(text, undo) {
 function hideToast() { clearTimeout(toastTimer); $('toast').classList.remove('show'); }
 
 $('pager').addEventListener('click', e => {
+  const day = e.target.closest('.day');
+  if (day && !day.disabled) { picked[current] = day.dataset.day; renderTimes(); return; }
   const cell = e.target.closest('.cell');
   if (!cell || cell.disabled) return;
   const { k, p } = cell.dataset, s = NEXT[get(k, p)], name = PRAYERS.find(x => x.id === p).name;
@@ -291,17 +355,20 @@ $('legend').innerHTML = [['d', 'Kıldım', '1 dokunuş'], ['l', 'Kazaya kaldı',
 renderWeeks();
 buildPager();
 renderKaza();
+renderNow();
 
 // A new day may have started while the app was in the background
 function checkDay() {
+  renderNow();
   const now = keyOf(new Date());
   if (now === today) return;
   today = now;
+  for (const i in picked) delete picked[i];
   current = weekOfToday();
   buildPager(); renderInfo();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDay(); });
-setInterval(checkDay, 60000);
+setInterval(checkDay, 10000);
 
 navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

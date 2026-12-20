@@ -27,6 +27,8 @@
 </svg>
 
 <main>
+  <section id="now" aria-label="Şu anki vakit" hidden></section>
+
   <header>
     <button class="nav" id="prev" aria-label="Önceki hafta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="title">
@@ -43,6 +45,8 @@
   </section>
 
   <div id="pager" tabindex="-1"></div>
+
+  <p id="day-info" aria-live="polite"></p>
 
   <ul class="legend" id="legend" aria-label="Nasıl kullanılır"></ul>
 
@@ -70,6 +74,7 @@
 </main>
 
 <div id="toast" role="status"><span></span><button type="button">Geri al</button></div>
+<script src="times.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
