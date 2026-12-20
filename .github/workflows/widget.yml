@@ -42,6 +42,7 @@ jobs:
     strategy:
       matrix: { api: [30, 34] }
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: widget }
       - run: |
@@ -53,20 +54,15 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
-          script: |
-            adb install BesVakitWidget.apk
-            adb shell am start -W -n io.github.saaaa_suuu.besvakit/.MainActivity
-            sleep 8
-            adb exec-out screencap -p > app.png
-            adb logcat -d > log.txt
-            adb shell pidof io.github.saaaa_suuu.besvakit
+          script: bash .github/try-widget.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: pictures-${{ matrix.api }}
           path: |
-            app.png
-            log.txt
+            *.png
+            *.txt
+            ui-*.xml
 
   release:
     if: inputs.publish
