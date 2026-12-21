@@ -33,6 +33,9 @@ adb root; sleep 4; adb wait-for-device
 adb reverse tcp:5175 tcp:5175
 adb shell settings put global auto_time 0
 adb shell date 122007302026.00
+# The home screen of a slow virtual phone may hang while starting up: start it afresh, without its error window
+adb shell settings put global hide_error_dialogs 1
+adb shell am force-stop com.google.android.apps.nexuslauncher
 adb shell input keyevent HOME; sleep 15 # let the home screen finish starting
 start 12; shot app
 need tap "Menü" menu0 "android"; sleep 2; shot menu
