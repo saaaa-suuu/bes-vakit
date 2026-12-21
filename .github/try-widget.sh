@@ -18,7 +18,9 @@ find_() { # the line of the first element whose text, description or id matches:
   echo "not found: $1"; return 1
 }
 tap() { find_ "$1" "${3:-Button}" "$2" || return 1; set -- $B; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); }
-home() { adb shell input keyevent HOME; sleep 4; shot "$1"; }
+# The widget lands on the second page: twice HOME is always the first page, then one swipe
+page() { adb shell input keyevent HOME; sleep 2; adb shell input keyevent HOME; sleep 2; adb shell input swipe 900 1300 150 1300 200; sleep 3; }
+home() { page; shot "$1"; }
 bad=0; need() { "$@" || { echo "FAILED: $*"; shot "failed-$bad"; bad=$((bad + 1)); }; }
 
 start() { adb shell am start -W -n $APP/.MainActivity > /dev/null; sleep "$1"; }
@@ -33,7 +35,7 @@ adb shell settings put global auto_time 0
 adb shell date 122007302026.00
 adb shell input keyevent HOME; sleep 15 # let the home screen finish starting
 start 12; shot app
-need tap "Menü" menu0; sleep 2; shot menu
+need tap "Menü" menu0 "android"; sleep 2; shot menu
 need tap "Ana ekrana widget ekle" add; sleep 4
 tap "Add automatically|Add to home screen|Add to Home screen" ask || true; sleep 3
 home home
@@ -56,7 +58,7 @@ if [ "$API" -ge 34 ]; then
   need tap "OK|Tamam" ok; sleep 3; shot restored
   # Choose another city in the menu; the widget must follow it
   top
-  need tap "Menü" menu; sleep 2
+  need tap "Menü" menu "android"; sleep 2
   need tap "Şehir.*" city "android"; sleep 2
   need tap "city-search" search "EditText"; sleep 1; adb shell input text leiden; sleep 2
   need tap "Leiden" leiden; sleep 4; shot city
@@ -78,7 +80,7 @@ else
 fi
 home ticks
 # Tapping the widget, also a second time, opens one tracker
-for n in 1 2; do adb shell input tap 400 330; sleep 6; shot "open$n"; adb shell dumpsys activity activities | grep -m1 -i "ResumedActivity" > "top$n.txt"; need grep -q "$APP" "top$n.txt"; adb shell input keyevent HOME; sleep 3; done
+for n in 1 2; do page; adb shell input tap 400 330; sleep 6; shot "open$n"; adb shell dumpsys activity activities | grep -m1 -i "ResumedActivity" > "top$n.txt"; need grep -q "$APP" "top$n.txt"; done; page
 adb shell dumpsys activity activities | grep -E "Hist .*$APP/" > trackers.txt; cat trackers.txt
 need test "$(wc -l < trackers.txt)" = 1
 
@@ -88,7 +90,7 @@ sleep 12; shot before
 sleep 42; shot after
 # The longest names
 start 4; top
-need tap "Menü" menu2; sleep 2
+need tap "Menü" menu2 "android"; sleep 2
 need tap "Dil.*" language "android"; sleep 2
 need tap "English" english; sleep 2; home english
 language_saved() { prefs language | grep -q '"lang">en<'; }
