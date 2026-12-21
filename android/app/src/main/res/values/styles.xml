@@ -8,10 +8,6 @@
     <color name="soft">#BCC6E0</color>
     <color name="sun">#FFE9B0</color>
 
-    <style name="App" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/night</item>
-        <item name="android:colorAccent">@color/sun</item>
-    </style>
     <style name="Tracker" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/day</item>
         <item name="android:statusBarColor">@color/day</item>

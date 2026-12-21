@@ -75,7 +75,7 @@ header { display: grid; grid-template-columns: 44px 1fr 44px; align-items: cente
 .topbar { display: flex; align-items: center; margin: -6px 0 6px -10px; }
 .topbar p { font-size: 18px; font-weight: 700; letter-spacing: -.01em; margin-left: 4px; }
 #menu {
-  position: fixed; inset: 0 auto 0 0; width: min(300px, 84vw); max-width: none; height: 100%; max-height: none;
+  position: fixed; top: 0; right: auto; bottom: 0; left: 0; width: min(300px, 84vw); max-width: none; height: 100%; max-height: none;
   margin: 0; border: 0; background: var(--card); color: var(--ink); border-radius: 0 24px 24px 0; overflow-y: auto;
   padding: calc(14px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
 }
@@ -85,6 +85,8 @@ header { display: grid; grid-template-columns: 44px 1fr 44px; align-items: cente
 .menu-head { display: flex; align-items: center; justify-content: space-between; margin-right: -10px; }
 .menu-head h2 { font-size: 22px; }
 #menu details { border-top: 1px solid color-mix(in srgb, var(--line) 40%, transparent); }
+#add-widget { width: 100%; min-height: 56px; text-align: left; font-weight: 600; border-top: 1px solid color-mix(in srgb, var(--line) 40%, transparent); }
+#add-widget[hidden] { display: none; }
 #menu .menu-head { margin-bottom: 10px; }
 #menu summary { display: flex; align-items: center; gap: 8px; min-height: 56px; cursor: pointer; list-style: none; font-weight: 600; }
 #menu summary::-webkit-details-marker { display: none; }

@@ -1,5 +1,5 @@
-# Builds the Android widget. Started by hand; "publish" also puts the APK on the Releases page.
-name: Android widget
+# Builds the Android app with its widget. Started by hand; "publish" also puts the APK on the Releases page.
+name: Android app
 on:
   workflow_dispatch:
     inputs:
@@ -30,10 +30,13 @@ jobs:
           export KEYSTORE_FILE="$RUNNER_TEMP/widget.p12"
           echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
           gradle --no-daemon lintRelease assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/BesVakitWidget.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/BesVakit.apk"
+          # The same app for the phone test, with the website of this commit
+          TEST_SITE=http://localhost:5175/ gradle --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Test.apk"
           rm "$KEYSTORE_FILE"
       - uses: actions/upload-artifact@v4
-        with: { name: widget, path: BesVakitWidget.apk }
+        with: { name: widget, path: "*.apk" }
 
   # Opens the app on virtual phones and takes pictures of the widget
   try:
@@ -78,4 +81,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V=$(grep -oP "versionName '\K[^']+" android/app/build.gradle)
-          gh release create "widget-v$V" BesVakitWidget.apk --title "Beş Vakit Widget $V" --notes "Android ana ekran widget'ı. Hollanda'daki her şehir, vakitler: Diyanet."
+          gh release create "v$V" BesVakit.apk --title "Beş Vakit $V" --notes "Android uygulaması ve ana ekran widget'ı bir arada. Hollanda'daki her şehir, vakitler: Diyanet."

@@ -2,7 +2,9 @@ package io.github.saaaa_suuu.besvakit;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.appwidget.AppWidgetManager;
 import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -18,25 +20,26 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 
-/** The tracker (the website) inside this app, so that the widget can show what was prayed. */
+/** The app itself: the tracker (the website), connected to the widget. */
 public class TrackerActivity extends Activity {
     private static final int OPEN = 1, SAVE = 2;
     // Hands the records to the widget now and after every change, and saves backups as a real file
     private static final String CONNECT = "(() => { if (window.besvakitConnected) return; window.besvakitConnected = true;"
             + "const KEY = 'besvakit.v1', read = () => localStorage.getItem(KEY) || '{}', set = Storage.prototype.setItem;"
-            + "const city = () => { try { const id = JSON.parse(localStorage.getItem('besvakit.settings')).city;"
-            + "const c = CITIES.find(x => x[0] === id); if (c) BesVakitApp.city(c[0], c[1]); } catch (e) {} };"
+            + "const choices = () => { try { BesVakitApp.language(settings.lang);"
+            + "const c = CITIES.find(x => x[0] === settings.city); BesVakitApp.city(c[0], c[1]); } catch (e) {} };"
             + "Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (k === KEY) BesVakitApp.records(read());"
-            + "if (k === 'besvakit.settings') city(); };"
+            + "if (k === 'besvakit.settings') choices(); };"
             + "document.getElementById('export')?.addEventListener('click', e => { e.stopImmediatePropagation();"
             + "BesVakitApp.backup(JSON.stringify({ app: 'besvakit', version: 1, data: JSON.parse(read()) }, null, 1)); }, true);"
-            + "BesVakitApp.records(read()); city(); })()";
+            + "BesVakitApp.records(read()); choices(); })()";
 
     private WebView web;
     private TextView offline;
@@ -109,6 +112,14 @@ public class TrackerActivity extends Activity {
         load();
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        Context app = getApplicationContext();
+        PrayerWidget.updateAll(app);
+        new Thread(() -> { if (Store.shouldRefresh(app) && Store.refresh(app)) PrayerWidget.updateAll(app); }).start();
+    }
+
     private void load() {
         failed = false;
         web.loadUrl(Store.SITE);
@@ -126,7 +137,7 @@ public class TrackerActivity extends Activity {
                 if (out == null) throw new IOException("no file");
                 out.write(backup.getBytes(StandardCharsets.UTF_8));
             } catch (IOException e) {
-                android.widget.Toast.makeText(this, Store.texts(this).saveFailed, android.widget.Toast.LENGTH_LONG).show();
+                Toast.makeText(this, Store.texts(this).saveFailed, Toast.LENGTH_LONG).show();
             }
         }
     }
@@ -141,6 +152,22 @@ public class TrackerActivity extends Activity {
         @JavascriptInterface
         public void records(String json) {
             if (Store.saveRecords(getApplicationContext(), json)) PrayerWidget.updateAll(getApplicationContext());
+        }
+
+        @JavascriptInterface
+        public void language(String code) {
+            if (Store.saveLanguage(getApplicationContext(), code)) PrayerWidget.updateAll(getApplicationContext());
+        }
+
+        @JavascriptInterface
+        public void addWidget() {
+            runOnUiThread(() -> {
+                AppWidgetManager manager = getSystemService(AppWidgetManager.class);
+                if (!manager.isRequestPinAppWidgetSupported()
+                        || !manager.requestPinAppWidget(new ComponentName(TrackerActivity.this, PrayerWidget.class), null, null)) {
+                    Toast.makeText(TrackerActivity.this, Store.texts(TrackerActivity.this).hint, Toast.LENGTH_LONG).show();
+                }
+            });
         }
 
         @JavascriptInterface

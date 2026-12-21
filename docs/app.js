@@ -10,7 +10,7 @@ const DEFAULT_CITY = '13977'; // Den Haag; its times are built in (times.js)
 const settings = { lang: 'tr', theme: 'auto', city: DEFAULT_CITY };
 try {
   const saved = JSON.parse(localStorage.getItem(SETTINGS)) || {};
-  if (Object.hasOwn(STR, saved.lang)) settings.lang = saved.lang;
+  if (STR.hasOwnProperty(saved.lang)) settings.lang = saved.lang;
   if (['light', 'dark', 'auto'].includes(saved.theme)) settings.theme = saved.theme;
   if (CITIES.some(c => c[0] === saved.city)) settings.city = saved.city;
 } catch { /* keep the defaults */ }
@@ -44,7 +44,7 @@ function clean(raw) {
   if (!raw || typeof raw !== 'object') return out;
   for (const [k, day] of Object.entries(raw)) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !day || typeof day !== 'object') continue;
-    for (const p of PRAYERS) if (['d', 'l', 'm'].includes(day[p.id])) (out[k] ||= {})[p.id] = day[p.id];
+    for (const p of PRAYERS) if (['d', 'l', 'm'].includes(day[p.id])) (out[k] = out[k] || {})[p.id] = day[p.id];
   }
   return out;
 }
@@ -280,7 +280,7 @@ let undoList = null, toastTimer;
 function apply(changes, animate) {
   const before = changes.map(([k, p]) => [k, p, get(k, p)]);
   for (const [k, p, s] of changes) {
-    if (s) (data[k] ||= {})[p] = s;
+    if (s) (data[k] = data[k] || {})[p] = s;
     else if (data[k]) { delete data[k][p]; if (!Object.keys(data[k]).length) delete data[k]; }
     paintCell(k, p, animate);
   }
@@ -477,6 +477,10 @@ $('menu').addEventListener('click', e => {
   else applyTheme();
   markOptions(); // after the language change, so the names shown are translated too
 });
+
+// Inside the Android app the menu can also place the widget; in a browser this button stays hidden
+$('add-widget').hidden = !window.BesVakitApp?.addWidget;
+$('add-widget').addEventListener('click', () => { $('menu').close(); BesVakitApp.addWidget(); });
 
 /* ---------- Cities ---------- */
 $('cities').innerHTML = CITIES.map(([id, name]) => `<button type="button" data-set="city" data-value="${id}">${name}</button>`).join('');

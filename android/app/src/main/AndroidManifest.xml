@@ -12,20 +12,21 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:theme="@style/App">
+        android:theme="@style/Tracker"
+        android:usesCleartextTraffic="${cleartext}">
 
-        <activity android:name=".MainActivity" android:exported="true">
+        <!-- Only one tracker at a time: a second one could overwrite newer records with older ones -->
+        <activity android:name=".TrackerActivity" android:exported="false" android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
+        <!-- The old name of the first screen, so that icons placed on a home screen keep working after an update -->
+        <activity-alias android:name=".MainActivity" android:targetActivity=".TrackerActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
 
-        <!-- Only one tracker at a time: a second one could overwrite newer records with older ones -->
-        <activity android:name=".TrackerActivity" android:exported="false" android:launchMode="singleTask" android:taskAffinity="" android:theme="@style/Tracker"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
-
-        <receiver android:name=".PrayerWidget" android:exported="true" android:label="@string/widget_name">
+        <receiver android:name=".PrayerWidget" android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.intent.action.TIME_SET" />

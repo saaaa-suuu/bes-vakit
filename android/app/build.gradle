@@ -1,6 +1,6 @@
 plugins { id 'com.android.application' }
 
-// The widget ships with the same prayer times as the website
+// The app ships with the same prayer times as the website
 def timesDir = layout.buildDirectory.dir('times-asset')
 def copyTimes = tasks.register('copyTimes', Copy) {
     from rootProject.file('../docs/times.js')
@@ -14,9 +14,14 @@ android {
         applicationId 'io.github.saaaa_suuu.besvakit'
         minSdk 26
         targetSdk 35
-        versionCode 5
-        versionName '1.3'
+        versionCode 6
+        versionName '1.4'
+        // The phone test uses the website of the same commit, served by the test computer
+        def site = System.getenv('TEST_SITE')
+        buildConfigField 'String', 'SITE', "\"${site ?: 'https://saaaa-suuu.github.io/bes-vakit/'}\""
+        manifestPlaceholders = [cleartext: site ? 'true' : 'false']
     }
+    buildFeatures { buildConfig true }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

@@ -21,7 +21,7 @@ import org.json.JSONObject;
 
 /** Language choice, and the times: built in, plus a newer copy from the website when there is one. */
 final class Store {
-    static final String SITE = "https://saaaa-suuu.github.io/bes-vakit/";
+    static final String SITE = BuildConfig.SITE;
     private static final long HALF_DAY = 12 * 60 * 60 * 1000L;
     private static final int MAX_BYTES = 1024 * 1024;
 
@@ -31,6 +31,13 @@ final class Store {
 
     static Texts texts(Context c) {
         return Texts.of(prefs(c).getString("lang", "tr"));
+    }
+
+    /** The language chosen in the tracker. Returns true when it changed. */
+    static boolean saveLanguage(Context c, String code) {
+        if (!Texts.of(code).code.equals(code) || code.equals(prefs(c).getString("lang", "tr"))) return false;
+        prefs(c).edit().putString("lang", code).apply();
+        return true;
     }
 
     /** The city chosen in the tracker, as Diyanet's number; Den Haag until one is chosen. */

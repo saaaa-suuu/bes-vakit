@@ -32,7 +32,7 @@ const STR = {
     badFile: 'Bu dosya bir Beş Vakit yedeği değil.', replace: 'Şu anki kayıtların yerine yedek yüklensin mi?',
     saveFail: 'Kaydedilemedi. Telefonun hafızasını kontrol et.',
     city: 'Şehir', citySearch: 'Şehir ara', cityNone: 'Bu adla bir şehir bulunamadı.', citySource: 'Vakitler: Diyanet İşleri Başkanlığı',
-    menu: 'Menü', close: 'Kapat', language: 'Dil', theme: 'Tema', light: 'Açık', dark: 'Koyu', auto: 'Telefona göre',
+    addWidget: 'Ana ekrana widget ekle', menu: 'Menü', close: 'Kapat', language: 'Dil', theme: 'Tema', light: 'Açık', dark: 'Koyu', auto: 'Telefona göre',
     timesAria: 'Bugünün namaz vakitleri',
   },
   nl: {
@@ -67,7 +67,7 @@ const STR = {
     badFile: 'Dit bestand is geen back-up van Beş Vakit.', replace: 'Je huidige gegevens vervangen door de back-up?',
     saveFail: 'Opslaan is mislukt. Controleer de opslagruimte van je telefoon.',
     city: 'Stad', citySearch: 'Zoek een stad', cityNone: 'Geen stad met deze naam gevonden.', citySource: 'Tijden: Diyanet (Turks presidium voor godsdienstzaken)',
-    menu: 'Menu', close: 'Sluiten', language: 'Taal', theme: 'Thema', light: 'Licht', dark: 'Donker', auto: 'Zoals telefoon',
+    addWidget: 'Widget op startscherm zetten', menu: 'Menu', close: 'Sluiten', language: 'Taal', theme: 'Thema', light: 'Licht', dark: 'Donker', auto: 'Zoals telefoon',
     timesAria: 'Gebedstijden van vandaag',
   },
   en: {
@@ -102,7 +102,7 @@ const STR = {
     badFile: 'This file is not a Beş Vakit backup.', replace: 'Replace your current records with the backup?',
     saveFail: 'Could not save. Check your phone’s storage.',
     city: 'City', citySearch: 'Search a city', cityNone: 'No city with this name.', citySource: 'Times: Diyanet (Turkish Presidency of Religious Affairs)',
-    menu: 'Menu', close: 'Close', language: 'Language', theme: 'Theme', light: 'Light', dark: 'Dark', auto: 'Same as phone',
+    addWidget: 'Add widget to home screen', menu: 'Menu', close: 'Close', language: 'Language', theme: 'Theme', light: 'Light', dark: 'Dark', auto: 'Same as phone',
     timesAria: 'Today’s prayer times',
   },
 };
