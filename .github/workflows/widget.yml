@@ -78,4 +78,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V=$(grep -oP "versionName '\K[^']+" android/app/build.gradle)
-          gh release create "widget-v$V" BesVakitWidget.apk --title "Beş Vakit Widget $V" --notes "Android ana ekran widget'ı. Den Haag, vakitler: Diyanet."
+          gh release create "widget-v$V" BesVakitWidget.apk --title "Beş Vakit Widget $V" --notes "Android ana ekran widget'ı. Hollanda'daki her şehir, vakitler: Diyanet."
