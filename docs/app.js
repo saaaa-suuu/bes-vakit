@@ -20,7 +20,7 @@ const PRAYERS = ['sabah', 'ogle', 'ikindi', 'aksam', 'yatsi'].map(id => ({ id, g
 
 /* Cell states: undefined = empty, d = prayed, l = to make up later, m = made up */
 /* 1 tap: prayed, 2 taps: kaza, a 3rd tap empties the box (a made-up one goes back to the list).
-   Pressing and holding a kaza box: made up. */
+   Pressing and holding an empty or kaza box: made up. */
 const NEXT = { '': 'd', d: 'l', l: '', m: 'l' };
 
 /* ---------- Dates (local time, keys like 2026-12-20) ---------- */
@@ -311,14 +311,14 @@ function mark(cell, s) {
   if (s === 'd' && dayCount(k) === 5) toast(L.fiveDone);
 }
 
-// Press and hold a kaza box = made up. Moving the finger (swiping or scrolling) cancels it.
+// Press and hold an empty or kaza box = made up. Moving the finger (swiping or scrolling) cancels it.
 const HOLD_MS = 450, STEP_MS = 50;
 let held = false, pressed = null, holdTimer;
 function hold(cell) {
   clearInterval(holdTimer);
   if (!cell || cell.disabled || held) return;
   held = !!pressed; // the click that may follow this press must not count as a tap
-  if (get(cell.dataset.k, cell.dataset.p) === 'l') mark(cell, 'm');
+  if (['', 'l'].includes(get(cell.dataset.k, cell.dataset.p))) mark(cell, 'm');
 }
 function release() {
   clearInterval(holdTimer);
