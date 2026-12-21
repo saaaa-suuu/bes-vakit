@@ -106,3 +106,23 @@ const STR = {
     timesAria: 'Today’s prayer times',
   },
 };
+
+/* Verses about prayer, one a day: text and source.
+   Turkish: Diyanet, Dutch: Sofian S. Siregar, English: Saheeh International */
+const VERSES = [
+  {
+    tr: ['“Onlar gaybe inanırlar, namazı dosdoğru kılarlar, kendilerine rızık olarak verdiğimizden de Allah yolunda harcarlar.”', 'Bakara Sûresi, 3'],
+    nl: ['“Degenen die in het onwaarneembare geloven en de shalât onderhouden en die bijdragen geven van waar Wij hun mee hebben voorzien.”', 'Soera Al-Baqara, 3 (Siregar)'],
+    en: ['“Who believe in the unseen, establish prayer, and spend out of what We have provided for them.”', 'Surah Al-Baqarah, 3 (Saheeh International)'],
+  },
+  {
+    tr: ['“Ey Muhammed! De ki: ‘Şüphesiz benim namazım da, diğer ibadetlerim de, yaşamam da, ölümüm de âlemlerin Rabbi Allah içindir.’”', 'En’âm Sûresi, 162'],
+    nl: ['“Zeg: ‘Voorwaar, mijn shalât, mijn aanbidding, mijn leven en mijn sterven zijn opgedragen aan Allah, Heer der Werelden.’”', 'Soera Al-An’aam, 162 (Siregar)'],
+    en: ['“Say, ‘Indeed, my prayer, my rites of sacrifice, my living and my dying are for Allah, Lord of the worlds.’”', 'Surah Al-An’am, 162 (Saheeh International)'],
+  },
+  {
+    tr: ['“Onlardan sonra, namazı zayi eden, şehvet ve dünyevî tutkularının peşine düşen bir nesil geldi. Onlar bu tutumlarından ötürü büyük bir azaba çarptırılacaklardır.”', 'Meryem Sûresi, 59'],
+    nl: ['“Maar na hen volgden andere generaties, die de shalât achterwege lieten en de begeerten volgden. Daarom zullen zij verlies tegemoet zien.”', 'Soera Maryam, 59 (Siregar)'],
+    en: ['“But there came after them successors who neglected prayer and pursued desires; so they are going to meet evil.”', 'Surah Maryam, 59 (Saheeh International)'],
+  },
+];

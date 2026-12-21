@@ -266,7 +266,14 @@ function renderKaza() {
     ? `<p>${L.gaps(g.length)}</p><button type="button" class="solid">${L.gapsBtn}</button>` : '';
 }
 
-function renderInfo() { renderWeeks(); renderHeader(); renderKaza(); }
+// One verse a day, in turn: everybody sees the same one, and it changes at midnight
+function renderVerse() {
+  const [text, from] = VERSES[Date.parse(today) / 864e5 % VERSES.length][settings.lang];
+  $('verse-text').textContent = text;
+  $('verse-from').textContent = from;
+}
+
+function renderInfo() { renderWeeks(); renderHeader(); renderKaza(); renderVerse(); }
 
 /* ---------- Changes and undo ---------- */
 let undoList = null, toastTimer;
@@ -443,6 +450,7 @@ function applyLanguage() {
   renderWeeks();
   buildPager();
   renderKaza();
+  renderVerse();
   renderNow();
 }
 function markOptions() {

@@ -60,7 +60,10 @@
 
   <div id="pager" tabindex="-1"></div>
 
-  <p id="day-info" aria-live="polite"></p>
+  <figure id="verse">
+    <blockquote id="verse-text"></blockquote>
+    <figcaption id="verse-from"></figcaption>
+  </figure>
 
   <ul class="legend" id="legend" data-aria="howTo"></ul>
 
@@ -71,6 +74,8 @@
     <button id="more" class="text" type="button" hidden></button>
     <p id="kaza-empty"></p>
   </section>
+
+  <p id="day-info" aria-live="polite"></p>
 
   <section class="weeks-wrap" aria-labelledby="weeks-h">
     <h2 id="weeks-h" data-t="allWeeks"></h2>

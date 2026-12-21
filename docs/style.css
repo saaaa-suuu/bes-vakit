@@ -193,6 +193,11 @@ header { display: grid; grid-template-columns: 44px 1fr 44px; align-items: cente
 .legend .win { width: 24px; flex: none; margin: 0; }
 .legend b { display: block; color: var(--ink); font-weight: 600; font-size: 14px; }
 
+/* Verse of the day */
+#verse { margin: 18px 0 22px; padding: 0 8px; text-align: center; }
+#verse blockquote { margin: 0; font-size: 16px; line-height: 1.5; text-wrap: balance; }
+#verse figcaption { margin-top: 6px; font-size: 14px; color: var(--soft); }
+
 /* Kaza */
 .card { background: var(--card); border-radius: 20px; padding: 16px; }
 .card-head { display: flex; justify-content: space-between; align-items: baseline; }
