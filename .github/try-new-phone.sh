@@ -16,7 +16,7 @@ for way in ask always; do
   # The phone may first ask whether this app is allowed this time, and then whether to update
   for n in 1 2 3; do
     version 9.9 && break
-    tap "Update|Install|Allow|Allow once|Just once|Allow this time|Continue" "$way-confirm$n"; sleep 9; shot "$way-4-step$n"
+    tap "Only this time|Update|Install|Allow|Allow once|Just once|Allow this time|Continue" "$way-confirm$n"; sleep 9; shot "$way-4-step$n"
   done
   need version 9.9
 done
