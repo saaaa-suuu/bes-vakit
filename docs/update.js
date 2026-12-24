@@ -4,7 +4,7 @@
    The website itself always updates on its own (sw.js). */
 const LATEST = location.hostname === 'localhost' ? 'latest.json' : 'https://api.github.com/repos/saaaa-suuu/bes-vakit/releases/latest';
 const LATER = 'besvakit.later', HOUR = 36e5;
-let newer = null, lastLook = 0, busy = 0, asked = false; // asked: the user wants the update now, also after an earlier "later"
+let newer = null, lastLook = 0, updating = 0, asked = false; // asked: the user wants the update now, also after an earlier "later"
 
 // Apps up to 1.5 could not tell their version yet; 1.5 is the first with the notification
 const appVersion = () => BesVakitApp.version?.() || (BesVakitApp.notice ? '1.5' : '1.0');
@@ -25,8 +25,8 @@ async function lookForUpdate() {
 }
 /** Also called by the app itself when nothing was installed. */
 function renderUpdate() {
-  clearTimeout(busy);
-  busy = 0;
+  clearTimeout(updating);
+  updating = 0;
   let later = null;
   try { later = JSON.parse(localStorage.getItem(LATER)); } catch { /* ask */ }
   $('update').hidden = !newer || (!asked && later?.version === newer.version && later.day === today); // "later" = ask again tomorrow
@@ -40,9 +40,9 @@ function startUpdate() {
   $('update-text').textContent = L.updateBusy;
   asked = true;
   $('update').hidden = false;
-  clearTimeout(busy);
+  clearTimeout(updating);
   // Still here after a while: the phone did not do it, so offer the way through the browser too
-  busy = setTimeout(() => { busy = 0; $('update-browser').hidden = false; }, 20000);
+  updating = setTimeout(() => { updating = 0; $('update-browser').hidden = false; }, 20000);
   BesVakitApp.update(newer.url);
 }
 $('update-now').addEventListener('click', startUpdate);
@@ -52,8 +52,8 @@ $('update-setting').addEventListener('click', () => { $('menu').close(); scrollT
 $('update-later').addEventListener('click', () => {
   try { localStorage.setItem(LATER, JSON.stringify({ version: newer.version, day: today })); } catch { /* hidden until the next start */ }
   asked = false;
-  clearTimeout(busy);
-  busy = 0;
+  clearTimeout(updating);
+  updating = 0;
   $('update').hidden = true;
 });
 // The version of the app, at the bottom of the settings
@@ -62,4 +62,4 @@ $('menu-open').addEventListener('click', () => {
   if (!$('version').hidden) $('version').textContent = L.version(appVersion());
 });
 lookForUpdate();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (!busy) renderUpdate(); lookForUpdate(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (!updating) renderUpdate(); lookForUpdate(); } });
