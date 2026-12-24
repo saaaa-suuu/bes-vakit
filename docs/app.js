@@ -492,6 +492,7 @@ function applyLanguage() {
   renderVerse();
   renderNow();
   window.renderSync?.();
+  window.renderUpdate?.();
 }
 function markOptions() {
   document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', settings[b.dataset.set] === b.dataset.value));

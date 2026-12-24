@@ -7,6 +7,8 @@
     <!-- The prayer times as a notification, also after the phone restarts -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Installs a newer version of this app, after the user agrees -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Moves the highlight to the next prayer exactly on time -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
@@ -39,5 +41,6 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget" />
         </receiver>
+        <receiver android:name=".Updater" android:exported="false" />
     </application>
 </manifest>

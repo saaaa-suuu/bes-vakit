@@ -34,6 +34,9 @@ jobs:
           # The same app for the phone test, with the website of this commit
           TEST_SITE=http://localhost:5175/ gradle --no-daemon assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Test.apk"
+          # A newer one, to try updating from inside the app
+          NEWER=9.9 TEST_SITE=http://localhost:5175/ gradle --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Newer.apk"
           # To try a new version on your own phone, beside the real app
           TRIAL=1 TEST_SITE=https://besvakit-deneme.besvakit.workers.dev/ gradle --no-daemon assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/BesVakitDeneme.apk"
@@ -84,5 +87,5 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          V=$(grep -oP "versionName '\K[^']+" android/app/build.gradle)
+          V=$(grep -oP "versionName .*'\K[0-9.]+(?=')" android/app/build.gradle)
           gh release create "v$V" BesVakit.apk --title "Beş Vakit $V" --notes "Android uygulaması ve ana ekran widget'ı bir arada. Hollanda'daki her şehir, vakitler: Diyanet."

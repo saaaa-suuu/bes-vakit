@@ -120,6 +120,22 @@ adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -p $APP > /dev/nu
 start 4; top
 need tap "Menu" menu4 "android"; sleep 2
 need tap "Show times in notifications" notice-off "android"; sleep 3; need gone
+# A newer version: the box at the top, first cancelled, then really installed from inside the app
+cp Newer.apk docs/; echo '{"tag_name":"v9.9","assets":[{"name":"BesVakit.apk","browser_download_url":"http://localhost:5175/Newer.apk"}]}' > docs/latest.json
+version() { adb shell dumpsys package $APP | grep -q "versionName=$1"; }
+adb shell am force-stop $APP; start 8; shot update-box
+need tap "Update" update; sleep 5; shot update-ask
+need tap "Cancel|CANCEL" cancel; sleep 3; shot update-cancelled
+need find_ "New version: Beş Vakit 9.9.*" "android" box; need version 1.
+need tap "Update" update2; sleep 5
+need tap "Settings|SETTINGS" unknown; sleep 3; shot update-settings
+need tap "Allow from this source" source "android"; sleep 2; adb shell input keyevent BACK; sleep 3; shot update-confirm
+tap "Update|UPDATE|Install|INSTALL" confirm; sleep 10; shot update-done
+need version 9.9
+start 8; shot update-after
+need find_ "Fajr, Sunday 20 December: prayed" Button after-update
+rm docs/Newer.apk docs/latest.json
+
 if [ "$API" -ge 34 ]; then
   # Updating the published 1.3 keeps the records, and the app that gets published opens the real website
   adb uninstall $APP; adb shell date 122007302026.00

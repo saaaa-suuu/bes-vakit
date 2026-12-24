@@ -37,6 +37,11 @@
     <p>Beş Vakit</p>
   </div>
 
+  <section id="update" aria-live="polite" hidden>
+    <p id="update-text"></p>
+    <div><button class="solid" id="update-now" type="button" data-t="updateNow"></button><button class="text" id="update-later" type="button" data-t="updateLater"></button></div>
+  </section>
+
   <section id="now" data-aria="timesAria">
     <div class="now-row"><span id="now-date"></span><span id="now-hijri"></span></div>
     <div class="now-row"><span id="now-place"></span><span id="now-next"><span id="now-name"></span> <b id="now-left"></b></span></div>
@@ -154,5 +159,6 @@
 <script src="cities.js"></script>
 <script src="app.js"></script>
 <script src="sync.js"></script>
+<script src="update.js"></script>
 </body>
 </html>

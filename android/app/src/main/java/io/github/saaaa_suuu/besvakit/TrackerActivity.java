@@ -174,6 +174,16 @@ public class TrackerActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String version() {
+            return BuildConfig.VERSION_NAME;
+        }
+
+        @JavascriptInterface
+        public void update(String url) {
+            Updater.start(getApplicationContext(), url);
+        }
+
+        @JavascriptInterface
         public boolean notice() {
             return PrayerNotice.on(getApplicationContext());
         }
