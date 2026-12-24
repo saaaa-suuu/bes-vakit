@@ -1,6 +1,6 @@
 // The whole app is kept on the phone, so it opens instantly and works offline.
 // IMPORTANT: raise this number with every release; phones then download the new version as one set.
-const CACHE = 'besvakit-12';
+const CACHE = 'besvakit-13';
 const FILES = ['./', 'style.css', 'i18n.js', 'times.js', 'cities.js', 'app.js', 'sync.js', 'update.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

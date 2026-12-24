@@ -109,6 +109,7 @@ need posted; drawer notice-after; adb shell cmd statusbar collapse; sleep 1 # th
 # The longest names
 start 4; top
 need tap "Menü" menu2 "android"; sleep 2
+need tap "Ayarlar.*" settings "android"; sleep 2; shot settings
 need tap "Dil.*" language "android"; sleep 2
 need tap "English" english; sleep 2; adb shell input keyevent BACK; sleep 1; home english
 language_saved() { prefs language | grep -q '"lang">en<'; }

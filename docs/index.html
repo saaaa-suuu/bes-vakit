@@ -111,6 +111,11 @@
       <p class="source" data-t="citySource"></p>
     </div>
   </details>
+  <button id="notice" type="button" role="switch" aria-checked="false" hidden><span data-t="notice"></span><i aria-hidden="true"></i></button>
+  <button id="add-widget" type="button" data-t="addWidget" hidden></button>
+  <details id="settings">
+    <summary><span data-t="settings"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+    <div class="sub">
   <details>
     <summary><span id="lang-h" data-t="language"></span><span class="value" id="lang-value"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
   <div class="options" role="group" aria-labelledby="lang-h">
@@ -149,8 +154,9 @@
       <p id="sync-note" role="status"></p>
     </div>
   </details>
-  <button id="notice" type="button" role="switch" aria-checked="false" hidden><span data-t="notice"></span><i aria-hidden="true"></i></button>
-  <button id="add-widget" type="button" data-t="addWidget" hidden></button>
+  <p id="version" hidden></p>
+    </div>
+  </details>
 </dialog>
 
 <div id="toast" role="status"><span></span><button type="button" data-t="undo"></button></div>

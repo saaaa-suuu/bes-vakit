@@ -14,8 +14,8 @@ android {
         applicationId 'io.github.saaaa_suuu.besvakit'
         minSdk 26
         targetSdk 35
-        versionCode System.getenv('NEWER') ? 1000 : 8 // NEWER: the phone test updates to it
-        versionName System.getenv('NEWER') ?: '1.6'
+        versionCode System.getenv('NEWER') ? 1000 : 9 // NEWER: the phone test updates to it
+        versionName System.getenv('NEWER') ?: '1.7.1'
         // The phone test uses the website of the same commit, served by the test computer
         def site = System.getenv('TEST_SITE')
         buildConfigField 'String', 'SITE', "\"${site ?: 'https://saaaa-suuu.github.io/bes-vakit/'}\""

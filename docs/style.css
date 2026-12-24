@@ -92,8 +92,8 @@ header { display: grid; grid-template-columns: 44px 1fr 44px; align-items: cente
 #menu summary::-webkit-details-marker { display: none; }
 #menu summary .value { margin-left: auto; color: var(--soft); font-weight: 400; font-size: 15px; }
 #menu summary svg { width: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
-#menu details[open] summary svg { transform: rotate(180deg); }
-#menu details[open] .options { padding-bottom: 12px; animation: drop .2s ease-out; }
+#menu details[open] > summary svg { transform: rotate(180deg); }
+#menu details[open] > .options { padding-bottom: 12px; animation: drop .2s ease-out; }
 @keyframes drop { from { opacity: 0; transform: translateY(-6px) } }
 .options button {
   display: flex; align-items: center; justify-content: space-between; width: calc(100% + 24px); margin: 0 -12px;
@@ -277,3 +277,11 @@ footer div { display: flex; gap: 24px; color: var(--ink); }
 #update[hidden] { display: none; }
 #update p { margin: 0 0 10px; }
 #update div { display: flex; align-items: center; gap: 18px; }
+
+/* Settings: the lists inside step in a little */
+#settings { border-bottom: 1px solid color-mix(in srgb, var(--line) 40%, transparent); }
+#settings .sub { padding-left: 14px; }
+#settings[open] > .sub { animation: drop .2s ease-out; }
+#version { color: var(--soft); font-size: 14px; padding: 12px 0 16px; margin: 0; border-top: 1px solid color-mix(in srgb, var(--line) 40%, transparent); }
+#version[hidden] { display: none; }
+#settings > summary .chev { margin-left: auto; }

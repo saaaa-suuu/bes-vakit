@@ -38,5 +38,10 @@ $('update-later').addEventListener('click', () => {
   try { localStorage.setItem(LATER, JSON.stringify({ version: newer.version, day: today })); } catch { /* hidden until the next start */ }
   $('update').hidden = true;
 });
+// The version of the app, at the bottom of the settings
+$('menu-open').addEventListener('click', () => {
+  $('version').hidden = !window.BesVakitApp?.version;
+  if (!$('version').hidden) $('version').textContent = L.version(appVersion());
+});
 lookForUpdate();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderUpdate(); lookForUpdate(); } });
