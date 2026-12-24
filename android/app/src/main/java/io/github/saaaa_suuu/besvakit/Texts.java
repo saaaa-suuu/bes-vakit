@@ -44,6 +44,13 @@ enum Texts {
     String hijri(String turkish) {
         if (this == TR) return turkish;
         return turkish
+                .replace("Muharrem", "Muharram")
+                .replace("Safer", "Safar")
+                .replace("Rebiulevvel", this == NL ? "Rabi al-awwal" : "Rabi al-Awwal")
+                .replace("Rebiulahir", this == NL ? "Rabi al-akhir" : "Rabi al-Akhir")
+                .replace("Cemaziyelevvel", this == NL ? "Jumada al-ula" : "Jumada al-Ula")
+                .replace("Zilkade", this == NL ? "Dhu al-qada" : "Dhu al-Qadah")
+                .replace("Zilhicce", this == NL ? "Dhu al-hijja" : "Dhu al-Hijjah")
                 .replace("Cemaziyelahir", this == NL ? "Jumada al-akhira" : "Jumada al-Akhirah")
                 .replace("Recep", "Rajab")
                 .replace("Şaban", "Shaban")

@@ -2,7 +2,7 @@
 
 /* ---------- Settings: change END to add more months ---------- */
 const START = '2026-12-01';
-const END = '2027-01-31';
+const END = '2027-12-31';
 
 /* ---------- Language and theme ---------- */
 const SETTINGS = 'besvakit.settings';
@@ -100,11 +100,18 @@ function timesOf(k) {
 }
 const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 // Always the clock of the city, also when the phone is in another country
-function cityNow() {
+function cityNow(at = new Date()) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
     timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
-  }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  }).formatToParts(at).map(x => [x.type, x.value]));
   return { k: `${p.year}-${p.month}-${p.day}`, sec: Number(p.hour) * 3600 + Number(p.minute) * 60 + Number(p.second) };
+}
+
+// The clocks change twice a year: how many seconds the clock will have jumped after this many seconds
+function clockJump(seconds) {
+  const ahead = at => { const { k, sec } = cityNow(at); return Date.parse(k) / 1000 + sec - Math.floor(at / 1000); };
+  const now = new Date();
+  return ahead(new Date(now.getTime() + seconds * 1000)) - ahead(now);
 }
 
 /* The six times of the top panel: the five prayers and sunrise, which ends the time of sabah */
@@ -124,7 +131,7 @@ const clock = s => `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pa
 let nowDrawn = '';
 function renderNow() {
   const { k, sec } = cityNow(), t = timesOf(k), n = nextPrayer(k, sec);
-  $('now-left').textContent = n ? clock(n.left) : '';
+  $('now-left').textContent = n ? clock(n.left - clockJump(n.left)) : '';
   const state = [settings.lang, settings.city, k, n?.id].join(); // the rest only changes with the day, prayer or language
   if (state === nowDrawn) return;
   nowDrawn = state;
@@ -141,8 +148,11 @@ function renderNow() {
 const picked = {};
 const pickedDay = i => picked[i] || (WEEKS[i].includes(today) && inRange(today) ? today : WEEKS[i].find(inRange));
 function renderTimes() {
+  for (const i of [current - 1, current, current + 1]) fillWeek(i);
   WEEKS.forEach((w, i) => {
-    const k = pickedDay(i), t = timesOf(k), page = $('pager').children[i];
+    const page = $('pager').children[i];
+    if (!page.firstChild) return;
+    const k = pickedDay(i), t = timesOf(k);
     page.querySelectorAll('.day').forEach(el => el.setAttribute('aria-pressed', el.dataset.day === k));
     page.querySelectorAll('.label small').forEach((el, r) => { el.textContent = t ? t[PRAYERS[r].id] : ''; });
   });
@@ -173,13 +183,19 @@ function win(p, state) {
 const cellLabel = (k, p) => `${p.name}, ${longDate(k)}: ${L.states[get(k, p.id)]}`;
 
 function buildPager() {
-  $('pager').innerHTML = WEEKS.map(w => `<div class="week"><span class="corner"></span>${
+  $('pager').innerHTML = '<div class="week"></div>'.repeat(WEEKS.length);
+  goTo(current, false);
+}
+// A year of weeks is slow to draw at once, so a week is drawn when it, or the week beside it, comes into view
+function fillWeek(i) {
+  const page = $('pager').children[i], w = WEEKS[i];
+  if (!page || page.firstChild) return;
+  page.innerHTML = `<span class="corner"></span>${
     w.map((k, i) => `<button type="button" class="day${k === today ? ' is-today' : ''}${inRange(k) ? '' : ' off'}" data-day="${k}"${inRange(k) ? '' : ' disabled'} aria-label="${L.showTimes(longDate(k))}">${L.daysShort[i]}<b>${dateOf(k).getDate()}</b></button>`).join('')
   }${PRAYERS.map((p, r) => `<div class="label">${p.name}<small></small></div>${
     w.map(k => `<button type="button" class="cell${k === today ? ' is-today' : ''}${r === 4 ? ' last' : ''}" data-k="${k}" data-p="${p.id}"${inRange(k) && k <= today ? '' : ' disabled'} aria-label="${cellLabel(k, p)}">${win(p.id, get(k, p.id))}</button>`).join('')
-  }`).join('')}</div>`).join('');
-  WEEKS.flat().forEach(paintDay);
-  goTo(current, false);
+  }`).join('')}`;
+  w.forEach(paintDay);
 }
 
 function paintDay(k) {
@@ -204,6 +220,8 @@ function renderHeader() {
   $('range').textContent = a.getMonth() === b.getMonth()
     ? `${a.getDate()} – ${b.getDate()} ${L.months[b.getMonth()]}`
     : `${a.getDate()} ${L.months[a.getMonth()]} – ${b.getDate()} ${L.months[b.getMonth()]}`;
+  // December comes twice in the table, so another year is named
+  if (b.getFullYear() !== dateOf(today).getFullYear()) $('range').textContent += ` ${b.getFullYear()}`;
   const here = current === weekOfToday();
   $('today').hidden = here;
   $('which').hidden = !here;
