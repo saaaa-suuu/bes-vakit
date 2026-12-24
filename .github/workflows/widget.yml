@@ -12,49 +12,13 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: 8.11.1 }
-      - name: Build
-        working-directory: android
-        env:
-          KEYSTORE_BASE64: ${{ secrets.WIDGET_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.WIDGET_KEYSTORE_PASSWORD }}
-        run: |
-          test -n "$KEYSTORE_BASE64" || { echo "Signing key is missing"; exit 1; }
-          export KEYSTORE_FILE="$RUNNER_TEMP/widget.p12"
-          echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
-          gradle --no-daemon lintRelease assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/BesVakit.apk"
-          # The same app for the phone test, with the website of this commit
-          TEST_SITE=http://localhost:5175/ gradle --no-daemon assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Test.apk"
-          # A newer one, to try updating from inside the app
-          NEWER=9.9 TEST_SITE=http://localhost:5175/ gradle --no-daemon assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Newer.apk"
-          # To try a new version on your own phone, beside the real app
-          TRIAL=1 TEST_SITE=https://besvakit-deneme.besvakit.workers.dev/ gradle --no-daemon assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/BesVakitDeneme.apk"
-          rm "$KEYSTORE_FILE"
-      - uses: actions/upload-artifact@v4
-        with: { name: widget, path: "*.apk" }
-
-  # Opens the app on virtual phones and takes pictures of the widget
   try:
-    needs: build
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: { api: [30, 34] }
+      matrix: { api: [34, 35, 36] }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: widget }
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -64,7 +28,7 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
-          script: bash .github/try-widget.sh
+          script: bash .github/real-update.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -74,18 +38,3 @@ jobs:
             *.txt
             ui-*.xml
 
-  release:
-    if: inputs.publish
-    needs: [build, try]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: widget }
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          V=$(grep -oP "versionName .*'\K[0-9.]+(?=')" android/app/build.gradle)
-          gh release create "v$V" BesVakit.apk --title "Beş Vakit $V" --notes "Android uygulaması ve ana ekran widget'ı bir arada. Hollanda'daki her şehir, vakitler: Diyanet."
