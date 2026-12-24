@@ -163,7 +163,9 @@ public class TrackerActivity extends Activity {
         if (request == SOURCE) {
             String url = update;
             update = null;
-            if (url != null && getPackageManager().canRequestPackageInstalls()) Updater.start(getApplicationContext(), url);
+            // Newer phones can also be set to "ask every time": that is not a yes yet, but the phone asks when we start
+            boolean asks = Build.VERSION.SDK_INT >= 37;
+            if (url != null && (asks || getPackageManager().canRequestPackageInstalls())) Updater.start(getApplicationContext(), url);
             else updateOver();
         } else if (request == OPEN && chooser != null) {
             chooser.onReceiveValue(file == null ? null : new Uri[] {file});
