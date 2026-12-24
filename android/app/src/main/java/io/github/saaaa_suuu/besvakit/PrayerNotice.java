@@ -68,7 +68,8 @@ final class PrayerNotice {
         if (day != null) {
             RemoteViews folded = new RemoteViews(c.getPackageName(), R.layout.notice);
             PrayerWidget.drawTimes(c, folded, t, day, next, false);
-            int width = c.getResources().getConfiguration().screenWidthDp - 72;
+            // What the phone keeps free beside a notification; from Android 12 also the space under the icon
+            int width = c.getResources().getConfiguration().screenWidthDp - (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? 104 : 40);
             b.setStyle(new Notification.DecoratedCustomViewStyle())
                     .setCustomContentView(folded)
                     .setCustomBigContentView(PrayerWidget.build(c, days, now, Math.min(width, 420), 170));

@@ -96,8 +96,10 @@ need tap "Menü" menu3 "android"; sleep 2
 need tap "Vakitleri bildirimlerde göster" notice "android"; sleep 3
 [ "$API" -ge 33 ] && { need tap "Allow" allow; sleep 3; }
 shot notice-menu; need posted
-drawer notice; find_ "Expand" "android" expand && { tap "Expand" expand "android"; sleep 2; shot notice-open; }
+drawer notice # the first notification is already unfolded: fold it for the other picture
+need tap "Collapse" fold "android"; sleep 2; shot notice-folded
 adb shell cmd statusbar collapse; sleep 1
+adb shell input keyevent BACK; sleep 1 # close the menu
 
 # 08:40:30 in Den Haag; the sun rises at 08:41, so the highlight has to move from sunrise to öğle
 adb shell date 122007402026.30
@@ -108,7 +110,7 @@ need posted; drawer notice-after; adb shell cmd statusbar collapse; sleep 1 # th
 start 4; top
 need tap "Menü" menu2 "android"; sleep 2
 need tap "Dil.*" language "android"; sleep 2
-need tap "English" english; sleep 2; home english
+need tap "English" english; sleep 2; adb shell input keyevent BACK; sleep 1; home english
 language_saved() { prefs language | grep -q '"lang">en<'; }
 need language_saved
 # After yatsı the sabah shown is tomorrow's and may not carry today's tick
