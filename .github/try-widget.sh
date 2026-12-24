@@ -97,7 +97,7 @@ need tap "Vakitleri bildirimlerde göster" notice "android"; sleep 3
 [ "$API" -ge 33 ] && { need tap "Allow" allow; sleep 3; }
 shot notice-menu; need posted
 drawer notice # the first notification is already unfolded: fold it for the other picture
-need tap "Collapse" fold "android"; sleep 2; shot notice-folded
+adb shell input tap 980 645; sleep 2; shot notice-folded # the running countdown keeps this screen from being read as text
 adb shell cmd statusbar collapse; sleep 1
 adb shell input keyevent BACK; sleep 1 # close the menu
 
