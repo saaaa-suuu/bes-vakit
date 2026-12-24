@@ -40,4 +40,3 @@ $('update-later').addEventListener('click', () => {
 });
 lookForUpdate();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderUpdate(); lookForUpdate(); } });
-window.addEventListener('focus', renderUpdate); // back from the phone's question

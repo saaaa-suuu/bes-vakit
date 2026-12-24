@@ -11,6 +11,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.webkit.JavascriptInterface;
@@ -31,7 +32,7 @@ import java.time.LocalDate;
 
 /** The app itself: the tracker (the website), connected to the widget. */
 public class TrackerActivity extends Activity {
-    private static final int OPEN = 1, SAVE = 2, NOTICE = 3;
+    private static final int OPEN = 1, SAVE = 2, NOTICE = 3, SOURCE = 4;
     // Hands the records to the widget now and after every change, and saves backups as a real file
     private static final String CONNECT = "(() => { if (window.besvakitConnected) return; window.besvakitConnected = true;"
             + "const KEY = 'besvakit.v1', read = () => localStorage.getItem(KEY) || '{}', set = Storage.prototype.setItem;"
@@ -47,12 +48,15 @@ public class TrackerActivity extends Activity {
     private TextView offline;
     private ValueCallback<Uri[]> chooser;
     private String backup;
+    private String update; // the new version that waits for the permission to install
     private boolean failed;
 
     @Override
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (state != null) update = state.getString("update");
+        Updater.screen = this;
         web = new WebView(this);
         web.setBackgroundColor(0);
         web.getSettings().setJavaScriptEnabled(true);
@@ -122,6 +126,31 @@ public class TrackerActivity extends Activity {
         new Thread(() -> { if (Store.shouldRefresh(app) && Store.refresh(app)) PrayerWidget.updateAll(app); }).start();
     }
 
+    /** Android may close the app when the permission is given, so the waiting version is kept. */
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putString("update", update);
+    }
+
+    private void startUpdate(String url) {
+        if (getPackageManager().canRequestPackageInstalls()) {
+            Updater.start(getApplicationContext(), url);
+            return;
+        }
+        update = url;
+        try {
+            startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())), SOURCE);
+        } catch (ActivityNotFoundException e) { // no such screen: the phone asks by itself
+            Updater.start(getApplicationContext(), url);
+        }
+    }
+
+    /** Nothing was installed: the box in the tracker offers the update again. */
+    void updateOver() {
+        web.evaluateJavascript("window.renderUpdate && renderUpdate()", null);
+    }
+
     private void load() {
         failed = false;
         web.loadUrl(Store.SITE);
@@ -131,7 +160,12 @@ public class TrackerActivity extends Activity {
     protected void onActivityResult(int request, int result, Intent intent) {
         super.onActivityResult(request, result, intent);
         Uri file = result == RESULT_OK && intent != null ? intent.getData() : null;
-        if (request == OPEN && chooser != null) {
+        if (request == SOURCE) {
+            String url = update;
+            update = null;
+            if (url != null && getPackageManager().canRequestPackageInstalls()) Updater.start(getApplicationContext(), url);
+            else updateOver();
+        } else if (request == OPEN && chooser != null) {
             chooser.onReceiveValue(file == null ? null : new Uri[] {file});
             chooser = null;
         } else if (request == SAVE && file != null && backup != null) {
@@ -158,6 +192,7 @@ public class TrackerActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (Updater.screen == this) Updater.screen = null;
         web.destroy();
         super.onDestroy();
     }
@@ -180,7 +215,7 @@ public class TrackerActivity extends Activity {
 
         @JavascriptInterface
         public void update(String url) {
-            Updater.start(getApplicationContext(), url);
+            runOnUiThread(() -> startUpdate(url));
         }
 
         @JavascriptInterface

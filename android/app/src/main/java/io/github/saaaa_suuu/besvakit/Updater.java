@@ -25,6 +25,7 @@ public class Updater extends BroadcastReceiver {
     private static final String RELEASES = "https://github.com/saaaa-suuu/bes-vakit/releases/download/";
     private static final int MAX_BYTES = 50 * 1024 * 1024;
     private static boolean busy;
+    static TrackerActivity screen; // the open app: it shows the question of the phone and hears when it is over
 
     static synchronized void start(Context app, String url) {
         boolean ours = url != null && (url.startsWith(RELEASES) || (BuildConfig.SITE.startsWith("http:") && url.startsWith(BuildConfig.SITE)));
@@ -82,13 +83,20 @@ public class Updater extends BroadcastReceiver {
         int status = result.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             Intent question = result.getParcelableExtra(Intent.EXTRA_INTENT);
-            if (question != null) c.startActivity(question.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        } else if (status != PackageInstaller.STATUS_SUCCESS && status != PackageInstaller.STATUS_FAILURE_ABORTED) {
+            if (question == null) return;
+            if (screen != null) screen.startActivity(question);
+            else c.startActivity(question.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } else if (status == PackageInstaller.STATUS_FAILURE_ABORTED) { // the user said no
+            if (screen != null) screen.updateOver();
+        } else if (status != PackageInstaller.STATUS_SUCCESS) {
             failed(c);
         }
     }
 
     private static void failed(Context c) {
-        new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(c, Store.texts(c).updateFailed, Toast.LENGTH_LONG).show());
+        new Handler(Looper.getMainLooper()).post(() -> {
+            Toast.makeText(c, Store.texts(c).updateFailed, Toast.LENGTH_LONG).show();
+            if (screen != null) screen.updateOver();
+        });
     }
 }
