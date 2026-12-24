@@ -34,6 +34,9 @@ jobs:
           # The same app for the phone test, with the website of this commit
           TEST_SITE=http://localhost:5175/ gradle --no-daemon assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Test.apk"
+          # To try a new version on your own phone, beside the real app
+          TRIAL=1 TEST_SITE=https://besvakit-deneme.besvakit.workers.dev/ gradle --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/BesVakitDeneme.apk"
           rm "$KEYSTORE_FILE"
       - uses: actions/upload-artifact@v4
         with: { name: widget, path: "*.apk" }
