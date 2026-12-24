@@ -2,7 +2,7 @@
 
 /* Keeps the records of your own devices the same. The pairing code is the key: the records are locked with it on
    the device, so the server (server/worker.js) only ever sees unreadable text. Per box the last change counts. */
-const SYNC = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:8787' : ''; // empty = the menu does not show it
+const SYNC = location.hostname === 'localhost' ? 'http://localhost:8787' : 'https://besvakit-sync.besvakit.workers.dev'; // on this computer: npx wrangler dev
 const PAIR = 'besvakit.pair';
 const LETTERS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // no I, L, O or U: easy to mix up
 

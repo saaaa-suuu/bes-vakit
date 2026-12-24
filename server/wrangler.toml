@@ -9,7 +9,7 @@ crons = ["17 3 * * *"]
 [[d1_databases]]
 binding = "DB"
 database_name = "besvakit-sync"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "569bb7d3-209e-4d5b-bb4b-47f397fe25b7"
 
 [[ratelimits]]
 name = "LIMIT"
