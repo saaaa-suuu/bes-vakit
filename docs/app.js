@@ -50,8 +50,29 @@ function clean(raw) {
 }
 let data = {};
 try { data = clean(JSON.parse(localStorage.getItem(STORE))); } catch { /* start empty */ }
-function save() {
-  try { localStorage.setItem(STORE, JSON.stringify(data)); return true; } catch { return false; }
+// When each box was last changed, so that two devices can be put together (sync.js)
+const STAMPS = 'besvakit.stamps';
+const copy = x => JSON.parse(JSON.stringify(x));
+let stamps = {}, lastSaved = copy(data);
+try { stamps = JSON.parse(localStorage.getItem(STAMPS)) || {}; } catch { /* nothing known yet */ }
+function stampChanges() {
+  for (const k of new Set([...Object.keys(lastSaved), ...Object.keys(data)])) {
+    for (const { id } of PRAYERS) {
+      if ((lastSaved[k]?.[id] || '') === get(k, id)) continue;
+      stamps[k] = stamps[k] || {};
+      stamps[k][id] = Math.max(Date.now(), (stamps[k][id] || 0) + 1); // also right when a clock was wrong
+    }
+  }
+}
+function save(fromSync = false) {
+  if (!fromSync) stampChanges();
+  lastSaved = copy(data);
+  if (!fromSync) window.syncChanged?.();
+  try {
+    localStorage.setItem(STORE, JSON.stringify(data));
+    localStorage.setItem(STAMPS, JSON.stringify(stamps));
+    return true;
+  } catch { return false; }
 }
 
 const get = (k, p) => data[k]?.[p] || '';
@@ -470,6 +491,7 @@ function applyLanguage() {
   renderKaza();
   renderVerse();
   renderNow();
+  window.renderSync?.();
 }
 function markOptions() {
   document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', settings[b.dataset.set] === b.dataset.value));
@@ -499,6 +521,12 @@ $('menu').addEventListener('click', e => {
 // Inside the Android app the menu can also place the widget; in a browser this button stays hidden
 $('add-widget').hidden = !window.BesVakitApp?.addWidget;
 $('add-widget').addEventListener('click', () => { $('menu').close(); BesVakitApp.addWidget(); });
+
+// The same for the prayer times as a notification. The app calls markNotice again after the phone asked for permission.
+$('notice').hidden = !window.BesVakitApp?.notice;
+function markNotice() { if (!$('notice').hidden) $('notice').setAttribute('aria-checked', BesVakitApp.notice()); }
+$('notice').addEventListener('click', () => BesVakitApp.setNotice($('notice').getAttribute('aria-checked') !== 'true'));
+$('menu-open').addEventListener('click', markNotice);
 
 /* ---------- Cities ---------- */
 $('cities').innerHTML = CITIES.map(([id, name]) => `<button type="button" data-set="city" data-value="${id}">${name}</button>`).join('');

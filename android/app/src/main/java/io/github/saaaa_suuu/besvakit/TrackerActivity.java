@@ -1,5 +1,6 @@
 package io.github.saaaa_suuu.besvakit;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
@@ -8,6 +9,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -29,7 +31,7 @@ import java.time.LocalDate;
 
 /** The app itself: the tracker (the website), connected to the widget. */
 public class TrackerActivity extends Activity {
-    private static final int OPEN = 1, SAVE = 2;
+    private static final int OPEN = 1, SAVE = 2, NOTICE = 3;
     // Hands the records to the widget now and after every change, and saves backups as a real file
     private static final String CONNECT = "(() => { if (window.besvakitConnected) return; window.besvakitConnected = true;"
             + "const KEY = 'besvakit.v1', read = () => localStorage.getItem(KEY) || '{}', set = Storage.prototype.setItem;"
@@ -143,6 +145,18 @@ public class TrackerActivity extends Activity {
     }
 
     @Override
+    public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request, permissions, results);
+        if (request == NOTICE) setNotice(true);
+    }
+
+    private void setNotice(boolean on) {
+        PrayerNotice.set(getApplicationContext(), on && PrayerNotice.allowed(this));
+        if (on && !PrayerNotice.allowed(this)) Toast.makeText(this, Store.texts(this).notAllowed, Toast.LENGTH_LONG).show();
+        web.evaluateJavascript("window.markNotice && markNotice()", null);
+    }
+
+    @Override
     protected void onDestroy() {
         web.destroy();
         super.onDestroy();
@@ -157,6 +171,22 @@ public class TrackerActivity extends Activity {
         @JavascriptInterface
         public void language(String code) {
             if (Store.saveLanguage(getApplicationContext(), code)) PrayerWidget.updateAll(getApplicationContext());
+        }
+
+        @JavascriptInterface
+        public boolean notice() {
+            return PrayerNotice.on(getApplicationContext());
+        }
+
+        @JavascriptInterface
+        public void setNotice(boolean on) {
+            runOnUiThread(() -> {
+                if (on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !PrayerNotice.allowed(TrackerActivity.this)) {
+                    requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, NOTICE);
+                } else {
+                    TrackerActivity.this.setNotice(on);
+                }
+            });
         }
 
         @JavascriptInterface

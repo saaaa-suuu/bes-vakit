@@ -9,22 +9,25 @@ enum Texts {
     TR("tr", "d MMMM EEEE", new String[] {"Sabah", "Güneş", "Öğle", "İkindi", "Akşam", "Yatsı"},
             "Bu günün vakitleri henüz eklenmedi.",
             "Ana ekranda boş bir yere uzun bas, Widget'lar bölümünden Beş Vakit'i seç.",
-            "İnternet yok. Beş Vakit ilk açılışta internet ister. Yeniden denemek için dokun.", "Yedek kaydedilemedi.", "kılındı", "boş"),
+            "İnternet yok. Beş Vakit ilk açılışta internet ister. Yeniden denemek için dokun.", "Yedek kaydedilemedi.", "kılındı", "boş",
+            "Namaz vakitleri", "Telefonun ayarlarında Beş Vakit için bildirimlere izin ver."),
     NL("nl", "EEEE d MMMM", new String[] {"Fajr", "Zon op", "Dhuhr", "Asr", "Maghrib", "Isha"},
             "De tijden van deze dag zijn nog niet toegevoegd.",
             "Houd een lege plek op je startscherm ingedrukt, kies Widgets en dan Beş Vakit.",
-            "Geen internet. De eerste keer heeft Beş Vakit internet nodig. Tik om opnieuw te proberen.", "Back-up opslaan is mislukt.", "gebeden", "leeg"),
+            "Geen internet. De eerste keer heeft Beş Vakit internet nodig. Tik om opnieuw te proberen.", "Back-up opslaan is mislukt.", "gebeden", "leeg",
+            "Gebedstijden", "Sta meldingen van Beş Vakit toe in de instellingen van je telefoon."),
     EN("en", "EEEE d MMMM", new String[] {"Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"},
             "The times for this day have not been added yet.",
             "Press and hold an empty spot on your home screen, choose Widgets, then Beş Vakit.",
-            "No internet. Beş Vakit needs it the first time. Tap to try again.", "Could not save the backup.", "prayed", "empty");
+            "No internet. Beş Vakit needs it the first time. Tap to try again.", "Could not save the backup.", "prayed", "empty",
+            "Prayer times", "Allow notifications for Beş Vakit in the settings of your phone.");
 
-    final String code, missing, hint, offline, saveFailed, done, empty;
+    final String code, missing, hint, offline, saveFailed, done, empty, channel, notAllowed;
     final String[] names;
     private final DateTimeFormatter date;
 
     Texts(String code, String pattern, String[] names, String missing, String hint,
-          String offline, String saveFailed, String done, String empty) {
+          String offline, String saveFailed, String done, String empty, String channel, String notAllowed) {
         this.code = code;
         this.date = DateTimeFormatter.ofPattern(pattern, new Locale(code));
         this.names = names;
@@ -34,6 +37,8 @@ enum Texts {
         this.saveFailed = saveFailed;
         this.done = done;
         this.empty = empty;
+        this.channel = channel;
+        this.notAllowed = notAllowed;
     }
 
     String date(LocalDate d) {

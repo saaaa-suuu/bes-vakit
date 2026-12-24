@@ -87,10 +87,23 @@ for n in 1 2; do page; adb shell input tap 400 330; sleep 6; shot "open$n"; adb 
 adb shell dumpsys activity activities | grep -E "Hist .*$APP/" > trackers.txt; cat trackers.txt
 need test "$(wc -l < trackers.txt)" = 1
 
+# The prayer times as a notification: switched on in the menu, folded and unfolded
+posted() { adb shell dumpsys notification --noredact > notices.txt; grep -q "NotificationRecord.*pkg=$APP" notices.txt; }
+gone() { ! posted; }
+drawer() { adb shell cmd statusbar expand-notifications; sleep 3; shot "$1"; }
+start 4; top
+need tap "Menü" menu3 "android"; sleep 2
+need tap "Vakitleri bildirimlerde göster" notice "android"; sleep 3
+[ "$API" -ge 33 ] && { need tap "Allow" allow; sleep 3; }
+shot notice-menu; need posted
+drawer notice; find_ "Expand" "android" expand && { tap "Expand" expand "android"; sleep 2; shot notice-open; }
+adb shell cmd statusbar collapse; sleep 1
+
 # 08:40:30 in Den Haag; the sun rises at 08:41, so the highlight has to move from sunrise to öğle
 adb shell date 122007402026.30
 sleep 12; shot before
 sleep 42; shot after
+need posted; drawer notice-after; adb shell cmd statusbar collapse; sleep 1 # the notification moves along
 # The longest names
 start 4; top
 need tap "Menü" menu2 "android"; sleep 2
@@ -100,6 +113,11 @@ language_saved() { prefs language | grep -q '"lang">en<'; }
 need language_saved
 # After yatsı the sabah shown is tomorrow's and may not carry today's tick
 adb shell date 122018302026.00; sleep 8; shot night
+# It comes back when the phone restarts, and goes away when it is switched off
+adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -p $APP > /dev/null; sleep 4; need posted
+start 4; top
+need tap "Menu" menu4 "android"; sleep 2
+need tap "Show times in notifications" notice-off "android"; sleep 3; need gone
 if [ "$API" -ge 34 ]; then
   # Updating the published 1.3 keeps the records, and the app that gets published opens the real website
   adb uninstall $APP; adb shell date 122007302026.00

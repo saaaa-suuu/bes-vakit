@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The folded notification: only the six times, in the colours of the phone -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal">
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+        <TextView android:id="@+id/name0" style="@style/NoticeName" />
+        <TextView android:id="@+id/time0" style="@style/NoticeTime" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+        <TextView android:id="@+id/name1" style="@style/NoticeName" />
+        <TextView android:id="@+id/time1" style="@style/NoticeTime" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+        <TextView android:id="@+id/name2" style="@style/NoticeName" />
+        <TextView android:id="@+id/time2" style="@style/NoticeTime" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+        <TextView android:id="@+id/name3" style="@style/NoticeName" />
+        <TextView android:id="@+id/time3" style="@style/NoticeTime" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+        <TextView android:id="@+id/name4" style="@style/NoticeName" />
+        <TextView android:id="@+id/time4" style="@style/NoticeTime" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+        <TextView android:id="@+id/name5" style="@style/NoticeName" />
+        <TextView android:id="@+id/time5" style="@style/NoticeTime" />
+    </LinearLayout>
+</LinearLayout>

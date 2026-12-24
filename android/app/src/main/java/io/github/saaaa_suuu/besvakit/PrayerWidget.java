@@ -1,6 +1,7 @@
 package io.github.saaaa_suuu.besvakit;
 
 import android.app.AlarmManager;
+import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
@@ -52,21 +53,27 @@ public class PrayerWidget extends AppWidgetProvider {
 
     @Override
     public void onDisabled(Context context) {
-        context.getSystemService(AlarmManager.class).cancel(alarm(context));
+        if (!PrayerNotice.on(context)) context.getSystemService(AlarmManager.class).cancel(alarm(context));
     }
 
-    /** Draws every placed widget and plans the next update. */
+    /** Draws every placed widget and the notification, and plans the next update. */
     static void updateAll(Context c) {
         AppWidgetManager manager = AppWidgetManager.getInstance(c);
         int[] ids = manager.getAppWidgetIds(new ComponentName(c, PrayerWidget.class));
-        if (ids == null || ids.length == 0) return;
+        boolean widgets = ids != null && ids.length > 0;
+        if (!widgets && !PrayerNotice.on(c)) {
+            c.getSystemService(NotificationManager.class).cancelAll();
+            c.getSystemService(AlarmManager.class).cancel(alarm(c));
+            return;
+        }
         Map<LocalDate, PrayerTimes.Day> days = Store.times(c);
         ZonedDateTime now = ZonedDateTime.now(PrayerTimes.ZONE);
-        for (int id : ids) {
+        if (widgets) for (int id : ids) {
             Bundle size = manager.getAppWidgetOptions(id); // upright phone: smallest width, largest height
             int w = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), h = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
             manager.updateAppWidget(id, build(c, days, now, w > 0 ? w : 250, h > 0 ? h : 110));
         }
+        PrayerNotice.update(c, days, now);
         schedule(c, days, now);
     }
 
@@ -93,18 +100,7 @@ public class PrayerWidget extends AppWidgetProvider {
         v.setViewVisibility(R.id.times, day == null ? View.GONE : View.VISIBLE);
         v.setViewVisibility(R.id.missing, day == null ? View.VISIBLE : View.GONE);
         v.setTextViewText(R.id.missing, t.missing);
-        if (day != null) {
-            for (int i = 0; i < 6; i++) {
-                boolean isNext = next != null && next.index == i;
-                // After yatsı the highlighted sabah is tomorrow's
-                String time = isNext ? next.at.toLocalTime().toString() : day.times[i].toString();
-                v.setTextViewText(NAMES[i], style(t.names[i], isNext));
-                v.setTextViewText(TIMES[i], style(time, isNext));
-                v.setTextColor(NAMES[i], c.getColor(isNext ? R.color.light : R.color.soft));
-                v.setTextColor(TIMES[i], c.getColor(isNext ? R.color.panel : R.color.light));
-                v.setInt(TIMES[i], "setBackgroundResource", isNext ? R.drawable.next : 0);
-            }
-        }
+        if (day != null) drawTimes(c, v, t, day, next, true);
 
         boolean ticks = drawTicks(c, v, t, day, next, now.toLocalDate());
         fit(c, v, t, day, next, now.toLocalDate(), ticks, width, height);
@@ -113,6 +109,20 @@ public class PrayerWidget extends AppWidgetProvider {
         v.setOnClickPendingIntent(android.R.id.background, PendingIntent.getActivity(c, 1, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         return v;
+    }
+
+    /** The six names and times, the next one highlighted. Without our own colours the phone's text colours stay. */
+    static void drawTimes(Context c, RemoteViews v, Texts t, PrayerTimes.Day day, PrayerTimes.Next next, boolean colours) {
+        for (int i = 0; i < 6; i++) {
+            boolean isNext = next != null && next.index == i;
+            // After yatsı the highlighted sabah is tomorrow's
+            String time = isNext ? next.at.toLocalTime().toString() : day.times[i].toString();
+            v.setTextViewText(NAMES[i], style(t.names[i], isNext));
+            v.setTextViewText(TIMES[i], style(time, isNext));
+            if (colours) v.setTextColor(NAMES[i], c.getColor(isNext ? R.color.light : R.color.soft));
+            if (colours || isNext) v.setTextColor(TIMES[i], c.getColor(isNext ? R.color.panel : R.color.light));
+            v.setInt(TIMES[i], "setBackgroundResource", isNext ? R.drawable.next : 0);
+        }
     }
 
     /** A tick under every prayer that was done. Returns false when this app has no records yet. */

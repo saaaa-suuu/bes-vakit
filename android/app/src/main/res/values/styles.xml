@@ -13,6 +13,21 @@
         <item name="android:statusBarColor">@color/day</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
+    <style name="NoticeName" parent="@android:style/TextAppearance.Material.Notification">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textSize">11dp</item>
+    </style>
+    <style name="NoticeTime" parent="@android:style/TextAppearance.Material.Notification.Title">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingLeft">4dp</item>
+        <item name="android:paddingRight">4dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textSize">14dp</item>
+    </style>
     <style name="PrayerTick">
         <item name="android:layout_width">18dp</item>
         <item name="android:layout_height">18dp</item>

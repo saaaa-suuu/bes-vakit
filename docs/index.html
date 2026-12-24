@@ -122,6 +122,29 @@
     <button type="button" data-set="theme" data-value="auto" data-t="auto"></button>
   </div>
   </details>
+  <details id="sync-details" hidden>
+    <summary><span data-t="sync"></span><span class="value" id="sync-value"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+    <div class="sync">
+      <div id="sync-off">
+        <p data-t="syncIntro"></p>
+        <button class="solid" id="sync-new" type="button" data-t="syncNew"></button>
+        <form id="sync-form">
+          <label for="sync-input" data-t="syncHave"></label>
+          <input id="sync-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" placeholder="XXXX-XXXX-XXXX-XXXX">
+          <button class="solid" type="submit" data-t="syncJoin"></button>
+        </form>
+      </div>
+      <div id="sync-on" hidden>
+        <p data-t="syncUse"></p>
+        <p id="sync-code"></p>
+        <button class="solid" id="sync-copy" type="button" data-t="syncCopy"></button>
+        <p id="sync-status"></p>
+        <button class="text" id="sync-stop" type="button" data-t="syncStop"></button>
+      </div>
+      <p id="sync-note" role="status"></p>
+    </div>
+  </details>
+  <button id="notice" type="button" role="switch" aria-checked="false" hidden><span data-t="notice"></span><i aria-hidden="true"></i></button>
   <button id="add-widget" type="button" data-t="addWidget" hidden></button>
 </dialog>
 
@@ -130,5 +153,6 @@
 <script src="times.js"></script>
 <script src="cities.js"></script>
 <script src="app.js"></script>
+<script src="sync.js"></script>
 </body>
 </html>
