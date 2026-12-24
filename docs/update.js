@@ -4,7 +4,7 @@
    The website itself always updates on its own (sw.js). */
 const LATEST = location.hostname === 'localhost' ? 'latest.json' : 'https://api.github.com/repos/saaaa-suuu/bes-vakit/releases/latest';
 const LATER = 'besvakit.later', HOUR = 36e5;
-let newer = null, lastLook = 0;
+let newer = null, lastLook = 0, busy = 0, asked = false; // asked: the user wants the update now, also after an earlier "later"
 
 // Apps up to 1.5 could not tell their version yet; 1.5 is the first with the notification
 const appVersion = () => BesVakitApp.version?.() || (BesVakitApp.notice ? '1.5' : '1.0');
@@ -23,19 +23,37 @@ async function lookForUpdate() {
   } catch { lastLook = 0; /* offline: look again next time */ }
   renderUpdate();
 }
+/** Also called by the app itself when nothing was installed. */
 function renderUpdate() {
+  clearTimeout(busy);
+  busy = 0;
   let later = null;
   try { later = JSON.parse(localStorage.getItem(LATER)); } catch { /* ask */ }
-  $('update').hidden = !newer || (later?.version === newer.version && later.day === today); // "later" = ask again tomorrow
+  $('update').hidden = !newer || (!asked && later?.version === newer.version && later.day === today); // "later" = ask again tomorrow
+  $('update-setting').hidden = !newer;
+  $('update-browser').hidden = !asked;
+  if (newer) $('update-value').textContent = newer.version;
   if (newer) $('update-text').textContent = L.updateText(newer.version);
 }
-$('update-now').addEventListener('click', () => {
+function startUpdate() {
   if (!BesVakitApp.update) { location.href = newer.url; return; } // an older app: the browser downloads it
   $('update-text').textContent = L.updateBusy;
+  asked = true;
+  $('update').hidden = false;
+  clearTimeout(busy);
+  // Still here after a while: the phone did not do it, so offer the way through the browser too
+  busy = setTimeout(() => { busy = 0; $('update-browser').hidden = false; }, 20000);
   BesVakitApp.update(newer.url);
-});
+}
+$('update-now').addEventListener('click', startUpdate);
+$('update-browser').addEventListener('click', () => { location.href = newer.url; });
+// After "later" the update stays in the settings
+$('update-setting').addEventListener('click', () => { $('menu').close(); scrollTo(0, 0); startUpdate(); });
 $('update-later').addEventListener('click', () => {
   try { localStorage.setItem(LATER, JSON.stringify({ version: newer.version, day: today })); } catch { /* hidden until the next start */ }
+  asked = false;
+  clearTimeout(busy);
+  busy = 0;
   $('update').hidden = true;
 });
 // The version of the app, at the bottom of the settings
@@ -44,4 +62,4 @@ $('menu-open').addEventListener('click', () => {
   if (!$('version').hidden) $('version').textContent = L.version(appVersion());
 });
 lookForUpdate();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderUpdate(); lookForUpdate(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (!busy) renderUpdate(); lookForUpdate(); } });

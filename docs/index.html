@@ -39,7 +39,7 @@
 
   <section id="update" aria-live="polite" hidden>
     <p id="update-text"></p>
-    <div><button class="solid" id="update-now" type="button" data-t="updateNow"></button><button class="text" id="update-later" type="button" data-t="updateLater"></button></div>
+    <div><button class="solid" id="update-now" type="button" data-t="updateNow"></button><button class="text" id="update-later" type="button" data-t="updateLater"></button><button class="text" id="update-browser" type="button" data-t="updateBrowser" hidden></button></div>
   </section>
 
   <section id="now" data-aria="timesAria">
@@ -154,6 +154,7 @@
       <p id="sync-note" role="status"></p>
     </div>
   </details>
+  <button id="update-setting" type="button" hidden><span data-t="updateSetting"></span><span class="value" id="update-value"></span></button>
   <p id="version" hidden></p>
     </div>
   </details>

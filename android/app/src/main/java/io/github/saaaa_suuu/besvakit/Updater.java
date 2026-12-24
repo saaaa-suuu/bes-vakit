@@ -35,7 +35,7 @@ public class Updater extends BroadcastReceiver {
             try {
                 install(app, download(url));
             } catch (IOException | RuntimeException e) {
-                failed(app);
+                failed(app, e.getMessage());
             } finally {
                 busy = false;
             }
@@ -89,13 +89,13 @@ public class Updater extends BroadcastReceiver {
         } else if (status == PackageInstaller.STATUS_FAILURE_ABORTED) { // the user said no
             if (screen != null) screen.updateOver();
         } else if (status != PackageInstaller.STATUS_SUCCESS) {
-            failed(c);
+            failed(c, result.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
         }
     }
 
-    private static void failed(Context c) {
+    private static void failed(Context c, String reason) {
         new Handler(Looper.getMainLooper()).post(() -> {
-            Toast.makeText(c, Store.texts(c).updateFailed, Toast.LENGTH_LONG).show();
+            Toast.makeText(c, Store.texts(c).updateFailed + (reason == null ? "" : "\n" + reason), Toast.LENGTH_LONG).show();
             if (screen != null) screen.updateOver();
         });
     }
