@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: { api: [34, 35, 36] }
+      matrix: { api: ['37.0', '37.2'] }
     steps:
       - uses: actions/checkout@v4
       - run: |
