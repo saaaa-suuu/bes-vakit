@@ -23,6 +23,8 @@ async function lookForUpdate() {
   } catch { lastLook = 0; /* offline: look again next time */ }
   renderUpdate();
 }
+/** The way through the browser, and what to do when a Samsung blocks the app. */
+function showHelp(on) { $('update-browser').hidden = $('update-help').hidden = !on; }
 /** Also called by the app itself when nothing was installed. */
 function renderUpdate() {
   clearTimeout(updating);
@@ -31,7 +33,7 @@ function renderUpdate() {
   try { later = JSON.parse(localStorage.getItem(LATER)); } catch { /* ask */ }
   $('update').hidden = !newer || (!wanted && later?.version === newer.version && later.day === today); // "later" = ask again tomorrow
   $('update-setting').hidden = !newer;
-  $('update-browser').hidden = !wanted;
+  showHelp(wanted);
   if (newer) $('update-value').textContent = newer.version;
   if (newer) $('update-text').textContent = L.updateText(newer.version);
 }
@@ -42,7 +44,7 @@ function startUpdate() {
   $('update').hidden = false;
   clearTimeout(updating);
   // Still here after a while: the phone did not do it, so offer the way through the browser too
-  updating = setTimeout(() => { updating = 0; $('update-browser').hidden = false; }, 20000);
+  updating = setTimeout(() => { updating = 0; showHelp(true); }, 20000);
   BesVakitApp.update(newer.url);
 }
 $('update-now').addEventListener('click', startUpdate);
